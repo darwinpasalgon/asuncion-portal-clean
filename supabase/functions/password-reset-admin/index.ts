@@ -10,16 +10,10 @@ const headers = {
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...headers, "Content-Type": "application/json" },
+    headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "private, no-store", Vary: "Authorization" },
   });
 
-function temporaryPassword() {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const values = new Uint32Array(8);
-  crypto.getRandomValues(values);
-  const chars = Array.from(values, (value) => alphabet[value % alphabet.length]).join("");
-  return `ANHS-${chars.slice(0, 4)}-${chars.slice(4)}`;
-}
+const TEMPORARY_PASSWORD = "Asuncion123";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
@@ -202,28 +196,35 @@ Deno.serve(async (req) => {
     return json({ error: "Only active accounts can be reset." }, 400);
   }
 
-  const tempPassword = temporaryPassword();
   const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
-  const { error: passwordError } = await admin.auth.admin.updateUserById(resetRequest.user_id, {
-    password: tempPassword,
-  });
-
-  if (passwordError) {
-    return json({ error: "Could not create the temporary password." }, 500);
-  }
-
-  const { error: profileError } = await admin
+  // Save the required change first so a failed profile write cannot leave a
+  // shared temporary password usable without the first-login restriction.
+  const { data: preparedProfile, error: profileError } = await admin
     .from("profiles")
     .update({
       must_change_password: true,
       temp_password_expires_at: expiresAt,
       updated_at: new Date().toISOString(),
     })
-    .eq("id", resetRequest.user_id);
+    .eq("id", resetRequest.user_id)
+    .eq("account_status", "active")
+    .select("id")
+    .maybeSingle();
 
   if (profileError) {
-    return json({ error: "Password changed, but the forced-change flag could not be saved." }, 500);
+    return json({ error: "Could not prepare the required password change. The password was not reset." }, 500);
+  }
+  if (!preparedProfile) {
+    return json({ error: "Only active accounts can be reset." }, 400);
+  }
+
+  const { error: passwordError } = await admin.auth.admin.updateUserById(resetRequest.user_id, {
+    password: TEMPORARY_PASSWORD,
+  });
+
+  if (passwordError) {
+    return json({ error: "Could not reset the password. The request is still pending." }, 500);
   }
 
   const { error: resolveError } = await admin
@@ -241,8 +242,8 @@ Deno.serve(async (req) => {
 
   return json({
     ok: true,
-    temporary_password: tempPassword,
+    temporary_password: TEMPORARY_PASSWORD,
     expires_at: expiresAt,
-    message: "Temporary password created. Share it only after verifying the user's identity.",
+    message: "Password reset. The user must choose a new password on their next sign-in.",
   });
 });
