@@ -23,4 +23,3 @@
 .controls { margin: 10px 0 4px; flex-wrap: wrap; }
 @media (max-width: 767px) { .guide { bottom: calc(88px + env(safe-area-inset-bottom)); right: 12px; } }
 @media print { .guide { display: none; } }
-.tip { margin: 0; padding: 10px 14px; max-width: min(260px, calc(100vw - 36px)); border: 1px solid #cbdacb; border-radius: 16px 16px 3px 16px; background: #fff; color: #234632; box-shadow: 0 4px 16px #1736231c; font-size: 14px; line-height: 1.45; }
