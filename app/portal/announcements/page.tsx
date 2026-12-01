@@ -33,7 +33,8 @@ type Announcement={
   status:"draft"|"published"|"archived";
   published_at:string|null;
   expires_at:string|null;
-  created_by:string;
+  created_by:string|null;
+  facebook_post_id:string|null;
   posted_by_name:string;
   attachment_name:string|null;
   attachment_mime_type:string|null;
@@ -297,6 +298,12 @@ export default function AnnouncementsPage(){
             </div>}
 
             {item.body&&<p className={styles.body}>{item.body}</p>}
+
+            {item.facebook_post_id && /^\d+_\d+$/.test(item.facebook_post_id) && (
+              <a href={`https://www.facebook.com/${item.facebook_post_id.replace("_", "/posts/")}`} target="_blank" rel="noopener noreferrer">
+                View original post on Facebook
+              </a>
+            )}
 
             {item.attachment_name&&<a className={styles.attachment} href={"/api/announcements/file?id="+encodeURIComponent(item.id)} target="_blank" rel="noreferrer">
               {item.attachment_mime_type==="application/pdf"?<FileText size={21}/>:<FileImage size={21}/>}
