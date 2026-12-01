@@ -1,5 +1,6 @@
 "use client";
 
+import FeatureIcon from "@/components/portal/feature-icon";
 import { generateSf9Remark } from "@/lib/sf9-remarks";
 import { GeneratingProgress } from "@/components/school-forms/GeneratingProgress";
 import {
@@ -27,7 +28,6 @@ import {
   Settings2,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   Users,
 } from "lucide-react";
 import {
@@ -1387,7 +1387,7 @@ export default function Sf9Page() {
             <div className={styles.remarksHeader}>
               <div className={styles.remarksTitle}>
                 <span className={styles.remarksIcon}>
-                  <Sparkles size={18} />
+                  <FeatureIcon name="remarks" size={18} />
                 </span>
                 <div>
                   <strong>Automated Teacher&apos;s Remarks</strong>

@@ -14,7 +14,6 @@ import {
   RefreshCw,
   Save,
   Trash2,
-  WandSparkles,
 } from "lucide-react";
 import styles from "./schedules.module.css";
 import Grade12SchedulesInline from "./grade12-inline";
@@ -1050,10 +1049,6 @@ export default function ClassSchedulesPage() {
         <section className={`${styles.panel} ${styles.quickPanel}`}>
           <div className={styles.panelHeading}>
             <div>
-              <div className={styles.quickTitle}>
-                <WandSparkles size={18} />
-                <span>RECOMMENDED</span>
-              </div>
               <h2>{teacherView ? "Quick Teacher Schedule" : "Quick Section Schedule"}</h2>
               <p>
                 {teacherView
