@@ -2,14 +2,10 @@ import { NextRequest } from "next/server";
 import { learningHeaders, learningRows } from "@/lib/learning-server";
 import { SUPABASE_URL } from "@/lib/supabase-config";
 import { portalGreeting } from "@/lib/portal-greeting";
-import meSpeak from "mespeak";
-import config from "mespeak/src/mespeak_config.json";
-import english from "mespeak/voices/en/en-us.json";
+import { renderTeacherWelcome } from "@/lib/teacher-voice";
 
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
-meSpeak.loadConfig(config);
-meSpeak.loadVoice(english);
 
 // The audio URL contains no name. Only the signed-in user's profile supplies it.
 export async function GET(request: NextRequest) {
@@ -27,8 +23,6 @@ export async function GET(request: NextRequest) {
   if (profile?.account_status !== "active" || profile.must_change_password) {
     return new Response(null, { status: 403, headers });
   }
-  const wav = meSpeak.speak(portalGreeting(String(profile.full_name ?? "").slice(0, 180)), {
-    rawdata: "buffer", variant: "f2", pitch: 56, speed: 150,
-  });
-  return new Response(new Uint8Array(wav), { headers: { ...headers, "Content-Type": "audio/wav" } });
+  const wav = await renderTeacherWelcome(portalGreeting(String(profile.full_name ?? "").slice(0, 180)));
+  return new Response(wav, { headers: { ...headers, "Content-Type": "audio/wav" } });
 }

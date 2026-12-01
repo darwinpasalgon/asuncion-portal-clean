@@ -20,7 +20,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["mespeak"],
+  outputFileTracingIncludes: {
+    "/api/portal/welcome": ["./.teacher-voice/piper/**/*", "./.teacher-voice/teacher.onnx*"],
+  },
   async headers() {
     return [
       {
