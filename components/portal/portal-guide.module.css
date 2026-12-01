@@ -14,3 +14,5 @@
 .controls { margin: 10px 0 4px; flex-wrap: wrap; }
 @media (max-width: 767px) { .guide { bottom: calc(88px + env(safe-area-inset-bottom)); right: 12px; } }
 @media print { .guide { display: none; } }
+.fullAvatar { width: 65px; height: 98px; object-fit: contain; border-radius: 12px; }
+.portrait { width: 36px; height: 36px; border-radius: 50%; background: #dbf4dc url('/portal-guide.jpg') center 4% / 160% auto no-repeat; }

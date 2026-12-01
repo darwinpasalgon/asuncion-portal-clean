@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bot, Volume2, X } from "lucide-react";
+import { Volume2, X } from "lucide-react";
 import type { PortalFeature, PortalFeatureGroup } from "@/lib/portal-navigation";
 import styles from "./portal-guide.module.css";
 
@@ -27,6 +27,8 @@ export function PortalGuide({ groups, current, student }: { groups: PortalFeatur
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [speaking, setSpeaking] = useState(false);
   const [voiceError, setVoiceError] = useState("");
+  const [muted, setMuted] = useState(false);
+  const welcomed = useRef(false);
   const speech = useRef<SpeechSynthesisUtterance | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -38,8 +40,10 @@ export function PortalGuide({ groups, current, student }: { groups: PortalFeatur
     .sort((a,b) => b.score - a.score || Number(b.t.feature.id === current?.id) - Number(a.t.feature.id === current?.id));
 
   useEffect(() => {
-    if (!open) return;
-    input.current?.focus();
+    try {
+      setMuted(localStorage.getItem("anhs-guide-muted") === "yes");
+      welcomed.current = sessionStorage.getItem("anhs-guide-welcome") === "yes";
+    } catch { /* Preferences are optional on shared browsers. */ }
     const synth = window.speechSynthesis;
     if (!synth) return;
     const refresh = () => setVoices(synth.getVoices().filter(v => v.localService && /^en(?:-|$)/i.test(v.lang)));
@@ -52,7 +56,35 @@ export function PortalGuide({ groups, current, student }: { groups: PortalFeatur
         synth.cancel();
       }
     };
+  }, []);
+
+  useEffect(() => {
+    if (open) input.current?.focus();
   }, [open]);
+
+  useEffect(() => {
+    if (muted || welcomed.current || !voices.length) return;
+    function greet() {
+      if (welcomed.current || document.visibilityState !== "visible") return;
+      read("Welcome to the ANHS Academic Portal! Thank you for using the portal. Open the portal guide whenever you need help.", () => {
+        welcomed.current = true;
+        try { sessionStorage.setItem("anhs-guide-welcome", "yes"); } catch { /* Tab storage is optional. */ }
+      });
+    }
+    function onInteraction(event: Event) {
+      if (event.target instanceof Element && event.target.closest("[data-portal-guide]")) return;
+      if (!speech.current) greet();
+    }
+    if (navigator.userActivation?.hasBeenActive) greet();
+    window.addEventListener("click", onInteraction);
+    window.addEventListener("keydown", onInteraction);
+    return () => {
+      window.removeEventListener("click", onInteraction);
+      window.removeEventListener("keydown", onInteraction);
+    };
+    // The greeting uses the voice list captured for this subscription.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voices, muted]);
 
   function stop() {
     if (speech.current) {
@@ -67,9 +99,11 @@ export function PortalGuide({ groups, current, student }: { groups: PortalFeatur
     setOpen(false);
     toggle.current?.focus();
   }
-  function read() {
-    if (!topic || !voices.length || speaking) return;
-    const utterance = new SpeechSynthesisUtterance(topic.answer);
+  function read(text: string, onStart?: () => void) {
+    if (!voices.length) return;
+    stop();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.onstart = () => { if (speech.current === utterance) onStart?.(); };
     utterance.voice = voices.find(v => v.lang.toLowerCase() === "en-ph") ?? voices[0];
     utterance.lang = utterance.voice.lang;
     utterance.onend = () => { if (speech.current === utterance) stop(); };
@@ -82,18 +116,33 @@ export function PortalGuide({ groups, current, student }: { groups: PortalFeatur
     setSpeaking(true);
     window.speechSynthesis.speak(utterance);
   }
-  return <aside className={styles.guide} aria-label="Portal guide" onKeyDown={e => { if (open && e.key === "Escape") close(); }}>
+  function openGuide() {
+    setOpen(true);
+    if (muted) return;
+    const welcome = welcomed.current ? "" : "Welcome to the ANHS Academic Portal! Thank you for using the portal. ";
+    const intro = current ? "You are in " + current.label + ". " : "";
+    read(welcome + intro + "Choose a question or search for a portal feature.", () => {
+      welcomed.current = true;
+      try { sessionStorage.setItem("anhs-guide-welcome", "yes"); } catch { /* Tab storage is optional. */ }
+    });
+  }
+  function changeMuted() {
+    stop();
+    setMuted(!muted);
+    try { localStorage.setItem("anhs-guide-muted", muted ? "no" : "yes"); } catch { /* Keep the in-page preference. */ }
+  }
+  return <aside className={styles.guide} data-portal-guide aria-label="Portal guide" onKeyDown={e => { if (open && e.key === "Escape") close(); }}>
     {open && <section id="portal-guide-panel" className={styles.panel} aria-label="Ask the portal guide">
-      <header><Bot aria-hidden="true"/><strong>Portal guide</strong><button type="button" aria-label="Close guide" onClick={close}><X size={18}/></button></header>
+      <header><img className={styles.fullAvatar} src="/portal-guide.jpg" alt="" /><div><strong>Portal guide</strong><br/><button type="button" aria-pressed={!muted} onClick={changeMuted}>Auto voice {muted ? "off" : "on"}</button></div><button type="button" aria-label="Close guide" onClick={close}><X size={18}/></button></header>
       <label>What would you like to do?<input ref={input} value={query} placeholder="Search portal features" onChange={e => { stop(); setQuery(e.target.value); setSelected(""); }}/></label>
       {topic ? <div aria-live="polite"><strong>{topic.question}</strong><p>{topic.answer}</p>
         <Link href={topic.feature.href} onClick={close}>Open {topic.feature.label}</Link>
-        <div className={styles.controls}><button type="button" disabled={!voices.length} onClick={speaking ? stop : read}><Volume2 size={16}/> {speaking ? "Stop reading" : "Read aloud"}</button>
+        <div className={styles.controls}><button type="button" disabled={!voices.length} onClick={speaking ? stop : () => read(topic.answer)}><Volume2 size={16}/> {speaking ? "Stop reading" : "Read aloud"}</button>
         <button type="button" onClick={() => { stop(); setSelected(""); input.current?.focus(); }}>Other topics</button></div>
         {(!voices.length || voiceError) && <small>{voiceError || "An English device voice is unavailable."}</small>}
-      </div> : <div className={styles.topics}>{matches.slice(0, query ? 8 : 4).map(({ t }) => <button type="button" key={t.feature.id} onClick={() => setSelected(t.feature.id)}>{t.question}</button>)}
+      </div> : <div className={styles.topics}>{matches.slice(0, query ? 8 : 4).map(({ t }) => <button type="button" key={t.feature.id} onClick={() => { setSelected(t.feature.id); if (!muted) read(t.answer); }}>{t.question}</button>)}
         {!matches.length && <p>No matching topic. Try a feature name such as Classwork or Profile.</p>}</div>}
     </section>}
-    <button ref={toggle} type="button" className={styles.launch} aria-expanded={open} aria-controls={open ? "portal-guide-panel" : undefined} onClick={() => open ? close() : setOpen(true)}><Bot aria-hidden="true" size={24}/> Portal guide</button>
+    <button ref={toggle} type="button" className={styles.launch} aria-expanded={open} aria-controls={open ? "portal-guide-panel" : undefined} onClick={() => open ? close() : openGuide()}><span className={styles.portrait} aria-hidden="true"/> Portal guide</button>
   </aside>;
 }
