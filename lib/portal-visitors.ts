@@ -9,7 +9,10 @@ export type PortalVisitorsReport = {
   period_start: string;
   period_end: string;
   tracking_started_on: string;
+  /** Compatibility list for portal clients released before separate rankings. */
   visitors: PortalVisitor[];
+  teachers: PortalVisitor[];
+  students: PortalVisitor[];
 };
 
 const responseHeaders = { "Cache-Control": "private, no-store, max-age=0", Vary: "Cookie" };
@@ -21,14 +24,9 @@ function schoolDate(value: unknown): string {
   return value;
 }
 
-export function normalizePortalVisitorsReport(value: unknown): PortalVisitorsReport {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid visitor report.");
-  const data = value as Record<string, unknown>;
-  const period_start = schoolDate(data.period_start);
-  const period_end = schoolDate(data.period_end);
-  const tracking_started_on = schoolDate(data.tracking_started_on);
-  if (Date.parse(period_end) - Date.parse(period_start) !== 29 * 86_400_000 || tracking_started_on > period_end || !Array.isArray(data.visitors)) throw new Error("Invalid report period.");
-  const visitors = data.visitors.slice(0, PORTAL_VISITOR_LIMIT).map((raw, index): PortalVisitor => {
+function normalizeVisitors(value: unknown): PortalVisitor[] {
+  if (!Array.isArray(value)) throw new Error("Invalid visitor list.");
+  return value.slice(0, PORTAL_VISITOR_LIMIT).map((raw, index): PortalVisitor => {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Invalid visitor.");
     const row = raw as Record<string, unknown>;
     if (row.rank !== index + 1 || typeof row.full_name !== "string" || !row.full_name.trim() ||
@@ -36,7 +34,23 @@ export function normalizePortalVisitorsReport(value: unknown): PortalVisitorsRep
       typeof row.is_you !== "boolean") throw new Error("Invalid visitor.");
     return { rank: index + 1, full_name: row.full_name.trim(), visit_days: row.visit_days, is_you: row.is_you };
   });
-  return { period_start, period_end, tracking_started_on, visitors };
+}
+
+export function normalizePortalVisitorsReport(value: unknown): PortalVisitorsReport {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid visitor report.");
+  const data = value as Record<string, unknown>;
+  const period_start = schoolDate(data.period_start);
+  const period_end = schoolDate(data.period_end);
+  const tracking_started_on = schoolDate(data.tracking_started_on);
+  if (Date.parse(period_end) - Date.parse(period_start) !== 29 * 86_400_000 || tracking_started_on > period_end) {
+    throw new Error("Invalid report period.");
+  }
+  return {
+    period_start, period_end, tracking_started_on,
+    visitors: normalizeVisitors(data.visitors),
+    teachers: normalizeVisitors(data.teachers),
+    students: normalizeVisitors(data.students),
+  };
 }
 
 // The database validates the signed-in, active profile and returns only a
@@ -64,5 +78,3 @@ export async function portalVisitorsResponse(
     return error("Unable to load portal visitors. Please try again.", 502);
   }
 }
-
-

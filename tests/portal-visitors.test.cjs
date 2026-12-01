@@ -4,9 +4,12 @@ const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const lib = import(pathToFileURL(path.join(__dirname, "../lib/portal-visitors.ts")).href);
 const config = { url: "https://fixture.example", publishableKey: "public-fixture" };
+const visitorList = (count, label) => Array.from({length:count}, (_, i) => ({rank:i+1,full_name:label+" "+(i+1),visit_days:1,is_you:i===0}));
 const report = (count = 2) => ({
   period_start: "2026-10-26", period_end: "2026-11-24", tracking_started_on: "2026-11-24",
-  visitors: Array.from({length:count}, (_, i) => ({rank:i+1,full_name:"Portal Member "+(i+1),visit_days:1,is_you:i===0})),
+  visitors: visitorList(count, "Portal Member"),
+  teachers: visitorList(count, "Teacher"),
+  students: visitorList(count, "Student"),
 });
 
 test("unsigned requests are rejected before contacting the database", async () => {
@@ -28,14 +31,15 @@ test("all authenticated roles use the same bounded report without a client-selec
     assert.equal(response.headers.get("vary"),"Cookie");
   }
 });
-test("response exposes only names, ranks, daily totals, and the own-account marker for up to twenty people",async()=>{
+test("response exposes only names, ranks, daily totals, and the own-account marker for up to twenty teachers and twenty students",async()=>{
   const {portalVisitorsResponse}=await lib;
   const data=report(25);
-  data.token="do-not-expose";data.visitors.forEach(row=>Object.assign(row,{id:"private-id",email:"private@example.invalid",lrn:"123456789012",last_seen:"private"}));
+  data.token="do-not-expose"; for (const group of ["visitors","teachers","students"]) data[group].forEach(row=>Object.assign(row,{id:"private-id",email:"private@example.invalid",lrn:"123456789012",last_seen:"private",role:"private-role"}));
   const response=await portalVisitorsResponse("fixture",config,async()=>Response.json(data));
-  const result=await response.json();assert.equal(result.visitors.length,20);
-  assert.deepEqual(Object.keys(result).sort(),["period_end","period_start","tracking_started_on","visitors"]);
-  for (const row of result.visitors) assert.deepEqual(Object.keys(row).sort(),["full_name","is_you","rank","visit_days"]);
+  const result=await response.json();
+  for (const group of ["visitors","teachers","students"]) assert.equal(result[group].length,20);
+  assert.deepEqual(Object.keys(result).sort(),["period_end","period_start","students","teachers","tracking_started_on","visitors"]);
+  for (const group of ["visitors","teachers","students"]) for (const row of result[group]) assert.deepEqual(Object.keys(row).sort(),["full_name","is_you","rank","visit_days"]);
   assert.equal(JSON.stringify(result).includes("private"),false);
 });
 test("inactive, first-login, and expired sessions stay denied",async()=>{
@@ -71,3 +75,30 @@ test("the report preserves Unicode names and rejects impossible dates and visit 
 });
 
 
+
+test("teacher and student lists keep independent ranks and own-account markers", async () => {
+  const {normalizePortalVisitorsReport}=await lib;
+  const data=report(2);
+  data.teachers=visitorList(24,"Teacher");
+  data.students=visitorList(22,"Student");
+  data.teachers.forEach(row=>row.is_you=false);
+  data.students[0].is_you=true;
+  const result=normalizePortalVisitorsReport(data);
+  assert.equal(result.teachers.length,20); assert.equal(result.students.length,20);
+  assert.equal(result.teachers[0].rank,1); assert.equal(result.students[0].rank,1);
+  assert.ok(result.teachers.every(row=>row.full_name.startsWith("Teacher")&&!row.is_you));
+  assert.ok(result.students.every(row=>row.full_name.startsWith("Student")));
+  assert.equal(result.students[0].is_you,true);
+});
+test("empty groups remain separate and malformed group data cannot become a false empty list", async () => {
+  const {normalizePortalVisitorsReport,portalVisitorsResponse}=await lib;
+  const data=report(2);data.students=[];
+  assert.equal(normalizePortalVisitorsReport(data).teachers.length,2);
+  assert.deepEqual(normalizePortalVisitorsReport(data).students,[]);
+  for (const group of ["teachers","students"]) {
+    const invalid=report(2);delete invalid[group];
+    assert.equal((await portalVisitorsResponse("fixture",config,async()=>Response.json(invalid))).status,502);
+    const badRank=report(2);badRank[group][0].rank=2;
+    assert.throws(()=>normalizePortalVisitorsReport(badRank));
+  }
+});
