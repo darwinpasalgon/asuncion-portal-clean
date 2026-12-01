@@ -64,10 +64,11 @@ export default function PasswordResetRequestsPage() {
   async function issueTemporaryPassword(request: ResetRequest) {
     const name = request.profile?.full_name ?? "this user";
     const confirmed = window.confirm(
-      `Only continue after verifying the identity of ${name}. Generate a temporary password now?`
+      `Only continue after verifying the identity of ${name}. Reset this account to the temporary password Asuncion123? The user must change it at the next sign-in.`
     );
     if (!confirmed) return;
 
+    setIssued(null);
     setWorkingId(request.id);
     setError("");
     try {
@@ -119,8 +120,8 @@ export default function PasswordResetRequestsPage() {
             <h1>Password Reset Requests</h1>
             <p>
               Verify the user against official school records before creating a
-              temporary password. Temporary passwords expire after 24 hours and
-              must be changed on first sign-in.
+              temporary password. Resets use Asuncion123 for personnel and students.
+              It expires after 24 hours and must be changed at the next sign-in.
             </p>
           </div>
           <div className={styles.security}>
@@ -223,7 +224,7 @@ export default function PasswordResetRequestsPage() {
                       onClick={() => void issueTemporaryPassword(request)}
                     >
                       <KeyRound size={16} />
-                      {workingId === request.id ? "Creating…" : "Verify & create temporary password"}
+                      {workingId === request.id ? "Creating…" : "Verify & reset password"}
                     </button>
                   </div>
                 </article>

@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
 
   const response = await callAdminReset(token, { action: "list" });
   const result = await response.json().catch(() => ({}));
-  return NextResponse.json(result, { status: response.status });
+  return NextResponse.json(result, { status: response.status, headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } });
 }
 
 export async function POST(request: NextRequest) {
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
       user_id: String(body.userId),
     });
     const result = await response.json().catch(() => ({}));
-    return NextResponse.json(result, { status: response.status });
+    return NextResponse.json(result, { status: response.status, headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } });
   }
 
   if (body.requestId) {
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
       request_id: String(body.requestId),
     });
     const result = await response.json().catch(() => ({}));
-    return NextResponse.json(result, { status: response.status });
+    return NextResponse.json(result, { status: response.status, headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } });
   }
 
   return NextResponse.json(
