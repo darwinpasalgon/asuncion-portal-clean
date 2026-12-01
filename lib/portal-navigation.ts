@@ -59,7 +59,7 @@ export function portalNavigation(
     {
       id: "home",
       label: "Overview",
-      description: "Quick access and items that need your attention.",
+      description: "Shortcuts and alerts.",
       href: "/portal",
       icon: "home",
       keywords: "dashboard home notifications alerts",
@@ -124,7 +124,7 @@ export function portalNavigation(
       (student || teacher) && {
         id: "schedule",
         label: "My Class Schedule",
-        description: "View your weekly class timetable.",
+        description: "See your weekly timetable.",
         href: "/portal?open=schedule",
         icon: "calendar",
         keywords: "schedule timetable time",
@@ -173,7 +173,7 @@ export function portalNavigation(
       (student || teacher || admin) && {
         id: "classwork",
         label: "Classwork & Activities",
-        description: student ? "Open class activities, turn in work and read teacher feedback." : "Post assignments, quizzes and materials; review and return student work.",
+        description: student ? "Submit work and read feedback." : "Post classwork and review submissions.",
         href: "/portal/classwork",
         icon: "book",
         keywords: "classwork classroom activity assignment quiz submissions Google Drive feedback",
@@ -181,7 +181,7 @@ export function portalNavigation(
       (teacher || admin) && {
         id: "ilaw",
         label: "ILAW Lesson Plans",
-        description: "Create, review, save and export teacher-led ILAW lesson plans.",
+        description: "Create and export lesson plans.",
         href: "/portal/ilaw",
         icon: "book",
         keywords: "lesson plan intentions learning experiences assessment ways forward ILAW BOW",
@@ -189,7 +189,7 @@ export function portalNavigation(
       (student || teacher || admin) && {
         id: "aral-support",
         label: "ARAL Support",
-        description: student ? "Open your assigned activities and ask your tutor for help." : "Coordinate support, record sessions and follow learner progress.",
+        description: student ? "Find activities and contact your tutor." : "Record sessions and track progress.",
         href: "/portal/aral",
         icon: "check",
         keywords: "ARAL reading mathematics science tutorial catch up remediation support",
@@ -300,7 +300,7 @@ export function portalNavigation(
       admin && {
         id: "teacher-activity",
         label: "Teacher Portal Activity",
-        description: "See recent portal visits and teachers who have never logged in.",
+        description: "Check visits and first logins.",
         href: "/portal/admin/teacher-activity",
         icon: "users",
         keywords: "teacher usage activity last login active never opened",
@@ -394,7 +394,7 @@ export function portalNavigation(
       {
         id: "profile",
         label: "My Profile",
-        description: "Manage your account details and display photo.",
+        description: "Edit your details and photo.",
         href: "/portal/profile",
         icon: "user",
         keywords: "photo password profile picture",

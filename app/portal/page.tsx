@@ -556,7 +556,6 @@ function DashboardHome({
             </span>
             <span className="real-dashboard-action-copy">
               <strong>{action.label}</strong>
-              <small>{action.description}</small>
             </span>
             {action.id === "community" && communityUnread > 0 && (
               <span className="real-dashboard-action-badge">
