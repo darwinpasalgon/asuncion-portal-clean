@@ -38,6 +38,7 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
   const [speaking, setSpeaking] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const [muted, setMuted] = useState(false);
+  const [tip, setTip] = useState("");
   const welcomed = useRef(false);
   const speech = useRef<SpeechSynthesisUtterance | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -100,6 +101,53 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voices, muted, fullName, userId]);
 
+  useEffect(() => {
+    if (open || muted || !groups.length) return;
+    const features = groups.flatMap(group => group.items);
+    let lastId = "";
+    let tipSpeech: SpeechSynthesisUtterance | null = null;
+    let hideTimer: number;
+    let timer = window.setTimeout(offerTip, 25000 + Math.random() * 20000);
+
+    function dismiss() {
+      setTip("");
+      if (tipSpeech && speech.current === tipSpeech) stop();
+      tipSpeech = null;
+    }
+    function offerTip() {
+      timer = window.setTimeout(offerTip, 120000 + Math.random() * 120000);
+      if (document.visibilityState !== "visible" || !document.hasFocus() ||
+          document.activeElement?.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]') ||
+          document.querySelector('dialog[open], [aria-modal="true"]') ||
+          speech.current || window.speechSynthesis?.speaking) return;
+      const options = features.filter(f => f.id !== lastId || features.length === 1);
+      const feature = options[Math.floor(Math.random() * options.length)];
+      if (!feature) return;
+      lastId = feature.id;
+      const message = feature.id === "classwork"
+        ? (student ? "Working on an assignment? You can save a draft in Classwork and finish it later." : "Sharing a lesson? In Classwork, you can attach a Google Drive link for your students.")
+        : feature.label + ". " + feature.description;
+      setTip(message);
+      read(message);
+      tipSpeech = speech.current;
+      hideTimer = window.setTimeout(() => setTip(""), 14000);
+    }
+    function onVisibility() { if (document.hidden) dismiss(); }
+    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("input", dismiss);
+    window.addEventListener("blur", dismiss);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(hideTimer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("input", dismiss);
+      window.removeEventListener("blur", dismiss);
+      dismiss();
+    };
+    // Each schedule uses the active user's available tools and local voice list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groups, student, open, muted, voices]);
+
   function stop() {
     if (speech.current) {
       speech.current = null;
@@ -150,6 +198,7 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
     try { localStorage.setItem("anhs-guide-muted", muted ? "no" : "yes"); } catch { /* Keep the in-page preference. */ }
   }
   return <aside className={styles.guide} data-portal-guide aria-label="Portal guide" onKeyDown={e => { if (open && e.key === "Escape") close(); }}>
+    {!open && tip && <p className={styles.tip}>{tip}</p>}
     {open && <section id="portal-guide-panel" className={styles.panel} aria-label="Ask the portal guide">
       <header><div><strong>Portal guide</strong><br/><button type="button" aria-pressed={!muted} onClick={changeMuted}>Auto voice {muted ? "off" : "on"}</button></div><button type="button" aria-label="Close guide" onClick={close}><X size={18}/></button></header>
       <label>What would you like to do?<input ref={input} value={query} placeholder="Search portal features" onChange={e => { stop(); setQuery(e.target.value); setSelected(""); }}/></label>
