@@ -5,6 +5,7 @@ import { BookOpen, CheckCircle2, ClipboardList, FileDown, FileText, FolderOpen, 
 import { usePortal } from "@/components/portal/portal-shell";
 import { ClassworkPost, ClassworkSubmission, DriveAttachment, QuizQuestion, TeachingClass, manilaInput, manilaInstant, workStatus } from "@/lib/classwork";
 import { csvCell } from "@/lib/learning-workspaces";
+import { DriveResources } from "./drive-resources";
 import styles from "./classwork.module.css";
 
 type Comment={id:string;student_id:string;author_id:string;author_name:string;message:string;created_at:string};
@@ -176,9 +177,12 @@ export default function ClassworkPage(){
        {q.type==="multiple_choice"&&<><label className={styles.field}>Choices · one per line<textarea rows={4} value={q.options.join("\n")} onChange={e=>setForm({...form,questions:form.questions.map((x,i)=>i===index?{...x,options:e.target.value.split("\n"),correct_index:null}:x)})}/><small>Two to six choices.</small></label><label className={styles.field}>Correct answer<select value={q.correct_index??""} onChange={e=>setForm({...form,questions:form.questions.map((x,i)=>i===index?{...x,correct_index:e.target.value===""?null:Number(e.target.value)}:x)})}><option value="">I will grade this question</option>{q.options.map((o,i)=><option value={i} key={i}>{i+1}. {o||"Empty choice"}</option>)}</select></label></>}
       </fieldset>)}<button type="button" className={styles.secondary} disabled={form.questions.length>=30} onClick={()=>setForm({...form,questions:[...form.questions,newQuestion()]})}><Plus size={16}/> Add question</button>
      </section>}
-     <section className={styles.section}><h3>Learning links</h3><p className={styles.muted}>Link to Drive documents, videos, Google Forms or other learning materials. Check that your class can open them.</p>
+     <section className={styles.section}><h3>Learning links</h3><p className={styles.muted}>In Google Drive, grant Viewer access to the students or school group who need the file before publishing. Classwork saves the link and leaves Google sharing settings as they are. Students sign in to the portal with their LRN and may need to use their school Google account to open a restricted file.</p>
       {form.resources.map((r,i)=><div className={styles.resourceForm} key={i}><label className={styles.field}>Link name<input maxLength={180} required value={r.name} onChange={e=>setForm({...form,resources:form.resources.map((x,n)=>n===i?{...x,name:e.target.value}:x)})}/></label><label className={styles.field}>HTTPS link<input type="url" required maxLength={2000} value={r.url} onChange={e=>setForm({...form,resources:form.resources.map((x,n)=>n===i?{...x,url:e.target.value}:x)})}/></label><button className={styles.quiet} type="button" aria-label={`Remove link ${i+1}`} onClick={()=>setForm({...form,resources:form.resources.filter((_,n)=>n!==i)})}><X size={18}/></button></div>)}
       <button className={styles.secondary} type="button" disabled={form.resources.length>=10} onClick={()=>setForm({...form,resources:[...form.resources,{name:"",url:""}]})}><Plus size={16}/> Add link</button>
+      <DriveResources disabled={busy || form.resources.length >= 10} onAdd={resource => setForm(current =>
+       current && current.resources.length < 10 ? {...current,resources:[...current.resources,resource]} : current
+      )}/>
      </section><div className={styles.actions}><button className={styles.primary} disabled={busy}><Save size={17}/>{busy?"Saving…":form.state==="draft"?"Save draft":"Save and publish"}</button><span className={styles.meta}>Classwork scores remain separate from official term grades.</span></div>
     </form>:detail?<>
      <button className={styles.back} disabled={busy} onClick={()=>{if(canLeave()){setDetail(null);currentPost.current="";setResponseDirty(false);setMessage("");}}}>All classwork</button>

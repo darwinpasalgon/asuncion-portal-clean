@@ -30,6 +30,23 @@ test('Drive links cannot change API hosts or refer to folders',async()=>{
  assert.equal(m.driveFileId('https://drive.google.com/open?id=abcdefghijklm123'),'abcdefghijklm123');
  for(const x of ['https://drive.google.com.evil.test/file/d/abcdefghijklm123/view','http://drive.google.com/file/d/abcdefghijklm123','https://user:password@drive.google.com/file/d/abcdefghijklm123','https://drive.google.com/drive/folders/abcdefghijklm123','https://127.0.0.1/anything'])assert.throws(()=>m.driveFileId(x));
 });
+test('teacher Drive resources preserve sharing URLs and coexist with existing learning links', async () => {
+ const m = await validation;
+ const urls = [
+  'https://drive.google.com/file/d/abcdefghijklm123/view?resourcekey=0-sample',
+  'https://docs.google.com/spreadsheets/d/abcdefghijklm123/edit#gid=42',
+  'https://drive.google.com/open?id=abcdefghijklm123',
+ ];
+ const resources = [{name:'Existing video',url:'https://example.com/lesson'}, ...urls.map(url => ({name:'Drive file',url:m.driveResourceUrl(url)}))];
+ assert.deepEqual(m.validatePost({...post(),resources}).resources, resources);
+ for (const url of [
+  'abcdefghijklm123',
+  'https://drive.google.com.evil.test/file/d/abcdefghijklm123/view',
+  'https://drive.google.com/drive/folders/abcdefghijklm123',
+  'https://drive.google.com:8443/file/d/abcdefghijklm123/view',
+  'https://docs.google.com/anything/d/abcdefghijklm123',
+ ]) assert.throws(() => m.driveResourceUrl(url));
+});
 test('Philippine deadlines are stable across device timezones',async()=>{
  const m=await validation;
  assert.equal(m.manilaInstant('2026-12-02T09:30'),'2026-12-02T01:30:00.000Z');

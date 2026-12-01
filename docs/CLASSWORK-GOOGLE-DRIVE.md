@@ -13,6 +13,8 @@ Classwork is available under Teaching & Learning (personnel) and My Learning (st
 
 ## Storage and sharing
 
+Teachers can paste a file's Google Drive sharing link or choose a file with Google Picker in the Classwork editor. Both become editable learning links alongside existing resources. Before publishing, grant Viewer access in Drive to the intended learners or school group. Learners use their LRN to access Classwork and may need their school Google account to open a restricted link.
+
 The portal has no binary upload endpoint for Classwork. Photos, PDFs, Word documents and videos stay in the learner's Google Drive. The portal stores links, file metadata, responses, submission status, scores and feedback.
 
 The learner selects files they own through Google's Picker. A pasted link can preselect a file but must still be confirmed in Picker. The app requests only `https://www.googleapis.com/auth/drive.file`, which limits access to selected files.
@@ -23,7 +25,21 @@ Students retain ownership and can edit, delete or change access later. This work
 
 Google refresh/access tokens are encrypted with AES-256-GCM in private server-only records. They are never returned to the browser or APK. Disconnect deletes stored credentials and attempts revocation with Google; existing shared links remain.
 
-## Administrator: activate Google Drive
+## Administrator: activate teacher Google Picker
+
+Manual learning links work without Google credentials. In the `anhs-portal` Cloud project, enable Google Picker API and configure Google Auth branding, audience and the `https://www.googleapis.com/auth/drive.file` scope. Create a web OAuth client with the authorized JavaScript origin `https://asuncion-nhs.vercel.app`. For an external app in Testing, add consenting teacher test accounts. The teacher popup flow uses no client secret or redirect URI.
+
+Restrict the browser API key to Google Picker API and these website referrers: `https://asuncion-nhs.vercel.app/*` and `https://docs.google.com/*`. Use the same Cloud project for the OAuth client, API key and numeric project number. Configure the following Vercel Production build variables and redeploy:
+
+| Variable | Value |
+| --- | --- |
+| `NEXT_PUBLIC_CLASSWORK_PICKER_CLIENT_ID` | Web OAuth client ID |
+| `NEXT_PUBLIC_CLASSWORK_PICKER_API_KEY` | Restricted browser API key |
+| `NEXT_PUBLIC_CLASSWORK_PICKER_APP_ID` | Numeric Google Cloud project number |
+
+These three values are browser configuration. Keep OAuth client secrets and access tokens out of these variables. Use a stable, explicitly allowed origin and separate credentials for staging. [Google Picker setup](https://developers.google.com/workspace/drive/picker/guides/web-picker)
+
+## Administrator: activate learner Drive submissions
 
 The Classwork workflow works without Google credentials. Drive attachment controls show a setup message until the required credentials exist. Never paste client secrets into chat, commit them to GitHub or include them in the APK.
 
