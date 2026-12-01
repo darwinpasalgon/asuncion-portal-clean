@@ -29,7 +29,7 @@ function topicsFor(groups: PortalFeatureGroup[], student: boolean): Topic[] {
   }));
 }
 
-export function PortalGuide({ groups, current, student, userId, fullName, onPortalHome }: { groups: PortalFeatureGroup[]; current?: PortalFeature | null; student: boolean; userId: string; fullName: string; onPortalHome: boolean }) {
+export function PortalGuide({ groups, current, student }: { groups: PortalFeatureGroup[]; current?: PortalFeature | null; student: boolean }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
@@ -56,7 +56,6 @@ export function PortalGuide({ groups, current, student, userId, fullName, onPort
   useEffect(() => {
     try {
       setMuted(localStorage.getItem("anhs-guide-muted") === "yes");
-      welcomed.current = !onPortalHome && sessionStorage.getItem("anhs-guide-welcome") === userId;
     } catch { /* Preferences are optional on shared browsers. */ }
     const synth = window.speechSynthesis;
     const refresh = () => setVoices((synth?.getVoices() ?? []).filter(v => v.localService && /^en(?:[-_]|$)/i.test(v.lang)));
@@ -73,11 +72,10 @@ export function PortalGuide({ groups, current, student, userId, fullName, onPort
         synth.cancel();
       }
     };
-  }, [userId, onPortalHome]);
+  }, []);
 
   function rememberWelcome() {
     welcomed.current = true;
-    try { sessionStorage.setItem("anhs-guide-welcome", userId); } catch { /* Tab storage is optional. */ }
   }
 
   useEffect(() => {
@@ -85,27 +83,35 @@ export function PortalGuide({ groups, current, student, userId, fullName, onPort
   }, [open]);
 
   useEffect(() => {
-    if (!ready || muted || welcomed.current) return;
+    if (!ready || muted) return;
     function greet() {
-      if (welcomed.current || document.visibilityState !== "visible") return;
+      if (welcomed.current || recording.current || speech.current || document.visibilityState !== "visible") return;
       welcome();
     }
     function onInteraction(event: Event) {
       if (event.target instanceof Element && event.target.closest("[data-portal-guide]")) return;
       if (!welcomed.current && !recording.current) greet();
     }
+    function onPageShow(event: PageTransitionEvent) {
+      if (!event.persisted) return;
+      stop();
+      welcomed.current = false;
+      greet();
+    }
     greet();
+    window.addEventListener("pageshow", onPageShow);
     document.addEventListener("visibilitychange", greet);
     window.addEventListener("click", onInteraction);
     window.addEventListener("keydown", onInteraction);
     return () => {
+      window.removeEventListener("pageshow", onPageShow);
       document.removeEventListener("visibilitychange", greet);
       window.removeEventListener("click", onInteraction);
       window.removeEventListener("keydown", onInteraction);
     };
-    // The greeting uses the voice list captured for this subscription.
+    // The personalized recording is independent of the browser voice list.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, voices, muted, fullName, userId]);
+  }, [ready, muted]);
 
   useEffect(() => {
     if (open || muted || !groups.length) return;
@@ -121,7 +127,7 @@ export function PortalGuide({ groups, current, student, userId, fullName, onPort
     }
     function offerTip() {
       timer = window.setTimeout(offerTip, 120000 + Math.random() * 120000);
-      if (document.visibilityState !== "visible" || !document.hasFocus() ||
+      if (!welcomed.current || document.visibilityState !== "visible" || !document.hasFocus() ||
           document.activeElement?.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]') ||
           document.querySelector('dialog[open], [aria-modal="true"]') ||
           recording.current || speech.current || window.speechSynthesis?.speaking) return;
