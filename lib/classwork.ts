@@ -45,6 +45,17 @@ export function driveFileId(value:unknown):string {
  if(!/^[a-zA-Z0-9_-]{10,200}$/.test(id))throw new Error("Use a link to one file, rather than a Drive folder.");
  return id;
 }
+export function driveResourceUrl(value: unknown): string {
+ const url = new URL(httpsLink(value));
+ const filePath = /^\/file\/(?:u\/\d+\/)?d\/[\w-]{10,200}(?:\/|$)/;
+ const docsPath = /^\/(?:document|spreadsheets|presentation|drawings|forms)\/(?:u\/\d+\/)?d\/[\w-]{10,200}(?:\/|$)/;
+ const openLink = /^\/(?:open|uc)$/.test(url.pathname) && /^[\w-]{10,200}$/.test(url.searchParams.get("id") ?? "");
+ if (url.port || !((url.hostname === "drive.google.com" && (filePath.test(url.pathname) || openLink)) ||
+     (url.hostname === "docs.google.com" && docsPath.test(url.pathname)))) {
+  throw new Error("Paste the HTTPS sharing link for a Google Drive file.");
+ }
+ return url.href;
+}
 export function instant(value:unknown):string|null {
  if(value==null||value==="")return null;
  if(typeof value!=="string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/.test(value) || !Number.isFinite(Date.parse(value)))throw new Error("Choose a valid date and time.");
