@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Volume2, X } from "lucide-react";
 import type { PortalFeature, PortalFeatureGroup } from "@/lib/portal-navigation";
 import styles from "./portal-guide.module.css";
-import { portalGreeting } from "@/lib/portal-greeting";
+import { greetingPeriod, portalGreeting } from "@/lib/portal-greeting";
 
 type Topic = { question: string; answer: string; feature: PortalFeature; keywords: string };
 
@@ -38,7 +38,11 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
   const [speaking, setSpeaking] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const [muted, setMuted] = useState(false);
-  const [tip, setTip] = useState("");
+  const [ready, setReady] = useState(false);
+  const recording = useRef<HTMLAudioElement | null>(null);
+  const startTimer = useRef<number | undefined>(undefined);
+  const preferRecording = useRef(false);
+  const playbackId = useRef(0);
   const welcomed = useRef(false);
   const speech = useRef<SpeechSynthesisUtterance | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -56,12 +60,15 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
       welcomed.current = sessionStorage.getItem("anhs-guide-welcome") === userId;
     } catch { /* Preferences are optional on shared browsers. */ }
     const synth = window.speechSynthesis;
-    if (!synth) return;
-    const refresh = () => setVoices(synth.getVoices().filter(v => v.localService && /^en(?:[-_]|$)/i.test(v.lang)));
+    const refresh = () => setVoices((synth?.getVoices() ?? []).filter(v => v.localService && /^en(?:[-_]|$)/i.test(v.lang)));
     refresh();
-    synth.addEventListener("voiceschanged", refresh);
+    setReady(true);
+    synth?.addEventListener("voiceschanged", refresh);
     return () => {
-      synth.removeEventListener("voiceschanged", refresh);
+      synth?.removeEventListener("voiceschanged", refresh);
+      window.clearTimeout(startTimer.current);
+      recording.current?.pause();
+      recording.current = null;
       if (speech.current) {
         speech.current = null;
         synth.cancel();
@@ -79,10 +86,10 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
   }, [open]);
 
   useEffect(() => {
-    if (muted || welcomed.current || !voices.length) return;
+    if (!ready || muted || welcomed.current) return;
     function greet() {
       if (welcomed.current || document.visibilityState !== "visible") return;
-      read(portalGreeting(fullName), rememberWelcome);
+      welcome();
     }
     function onInteraction(event: Event) {
       if (event.target instanceof Element && event.target.closest("[data-portal-guide]")) return;
@@ -99,27 +106,26 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
     };
     // The greeting uses the voice list captured for this subscription.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [voices, muted, fullName, userId]);
+  }, [ready, voices, muted, fullName, userId]);
 
   useEffect(() => {
     if (open || muted || !groups.length) return;
     const features = groups.flatMap(group => group.items);
     let lastId = "";
-    let tipSpeech: SpeechSynthesisUtterance | null = null;
-    let hideTimer: number;
+    let tipPlayback = -1;
+    let nextClip = Math.random() < 0.5 ? "help" : "search";
     let timer = window.setTimeout(offerTip, 25000 + Math.random() * 20000);
 
     function dismiss() {
-      setTip("");
-      if (tipSpeech && speech.current === tipSpeech) stop();
-      tipSpeech = null;
+      if (tipPlayback === playbackId.current) stop();
+      tipPlayback = -1;
     }
     function offerTip() {
       timer = window.setTimeout(offerTip, 120000 + Math.random() * 120000);
       if (document.visibilityState !== "visible" || !document.hasFocus() ||
           document.activeElement?.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]') ||
           document.querySelector('dialog[open], [aria-modal="true"]') ||
-          speech.current || window.speechSynthesis?.speaking) return;
+          recording.current || speech.current || window.speechSynthesis?.speaking) return;
       const options = features.filter(f => f.id !== lastId || features.length === 1);
       const feature = options[Math.floor(Math.random() * options.length)];
       if (!feature) return;
@@ -127,10 +133,9 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
       const message = feature.id === "classwork"
         ? (student ? "Working on an assignment? You can save a draft in Classwork and finish it later." : "Sharing a lesson? In Classwork, you can attach a Google Drive link for your students.")
         : feature.label + ". " + feature.description;
-      setTip(message);
-      read(message);
-      tipSpeech = speech.current;
-      hideTimer = window.setTimeout(() => setTip(""), 14000);
+      read(message, undefined, nextClip);
+      tipPlayback = playbackId.current;
+      nextClip = nextClip === "help" ? "search" : "help";
     }
     function onVisibility() { if (document.hidden) dismiss(); }
     document.addEventListener("visibilitychange", onVisibility);
@@ -138,7 +143,6 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
     window.addEventListener("blur", dismiss);
     return () => {
       window.clearTimeout(timer);
-      window.clearTimeout(hideTimer);
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("input", dismiss);
       window.removeEventListener("blur", dismiss);
@@ -149,6 +153,10 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
   }, [groups, student, open, muted, voices]);
 
   function stop() {
+    window.clearTimeout(startTimer.current);
+    const audio = recording.current;
+    recording.current = null;
+    audio?.pause();
     if (speech.current) {
       speech.current = null;
       window.speechSynthesis.cancel();
@@ -161,36 +169,71 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
     setOpen(false);
     toggle.current?.focus();
   }
-  function read(text: string, onStart?: () => void) {
-    if (!voices.length) return;
+  function playClip(clip: string, onStart?: () => void) {
+    const audio = new Audio("/guide-audio/" + clip + ".wav");
+    recording.current = audio;
+    audio.onplaying = () => {
+      if (recording.current !== audio) return;
+      setSpeaking(true);
+      onStart?.();
+    };
+    audio.onended = () => { if (recording.current === audio) stop(); };
+    void audio.play().catch(() => {
+      if (recording.current !== audio) return;
+      stop();
+      setVoiceError("Tap Play welcome to start audio.");
+    });
+  }
+  function welcome() {
+    const now = new Date();
+    read(portalGreeting(fullName, now), rememberWelcome, greetingPeriod(now));
+  }
+  function read(text: string, onStart?: () => void, clip?: string) {
+    playbackId.current++;
     stop();
+    if (clip && (!voices.length || preferRecording.current)) {
+      playClip(clip, onStart);
+      return;
+    }
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+      setVoiceError("This browser cannot read this answer aloud.");
+      return;
+    }
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.onstart = () => {
       if (speech.current !== utterance) return;
+      window.clearTimeout(startTimer.current);
       setSpeaking(true);
       onStart?.();
     };
     utterance.onpause = () => { if (speech.current === utterance) setSpeaking(false); };
     utterance.onresume = () => { if (speech.current === utterance) setSpeaking(true); };
-    utterance.voice = guideVoice(voices);
-    utterance.lang = utterance.voice.lang;
+    utterance.voice = guideVoice(voices) ?? null;
+    utterance.lang = utterance.voice?.lang ?? "en-PH";
     utterance.pitch = 1.16;
     utterance.rate = 0.98;
     utterance.onend = () => { if (speech.current === utterance) stop(); };
-    utterance.onerror = () => {
+    function failed() {
       if (speech.current !== utterance) return;
       stop();
+      if (clip) {
+        preferRecording.current = true;
+        playClip(clip, onStart);
+        return;
+      }
       setVoiceError("This device could not play the answer.");
-    };
+    }
+    utterance.onerror = failed;
     speech.current = utterance;
-    window.speechSynthesis.speak(utterance);
+    startTimer.current = window.setTimeout(failed, 3500);
+    try { window.speechSynthesis.speak(utterance); } catch { failed(); }
   }
   function openGuide() {
     setOpen(true);
     if (muted) return;
-    const welcome = welcomed.current ? "" : portalGreeting(fullName) + " ";
+    if (!welcomed.current) { welcome(); return; }
     const intro = current ? "You are in " + current.label + ". " : "";
-    read(welcome + intro + "Choose a question or search for a portal feature.", rememberWelcome);
+    read(intro + "Choose a question or search for a portal feature.", undefined, "help");
   }
   function changeMuted() {
     stop();
@@ -198,15 +241,15 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
     try { localStorage.setItem("anhs-guide-muted", muted ? "no" : "yes"); } catch { /* Keep the in-page preference. */ }
   }
   return <aside className={styles.guide} data-portal-guide aria-label="Portal guide" onKeyDown={e => { if (open && e.key === "Escape") close(); }}>
-    {!open && tip && <p className={styles.tip}>{tip}</p>}
     {open && <section id="portal-guide-panel" className={styles.panel} aria-label="Ask the portal guide">
       <header><div><strong>Portal guide</strong><br/><button type="button" aria-pressed={!muted} onClick={changeMuted}>Auto voice {muted ? "off" : "on"}</button></div><button type="button" aria-label="Close guide" onClick={close}><X size={18}/></button></header>
+      <button type="button" onClick={speaking ? stop : welcome}><Volume2 size={16}/> {speaking ? "Stop audio" : "Play welcome"}</button>
+      {voiceError && <small role="status">{voiceError}</small>}
       <label>What would you like to do?<input ref={input} value={query} placeholder="Search portal features" onChange={e => { stop(); setQuery(e.target.value); setSelected(""); }}/></label>
       {topic ? <div aria-live="polite"><strong>{topic.question}</strong><p>{topic.answer}</p>
         <Link href={topic.feature.href} onClick={close}>Open {topic.feature.label}</Link>
-        <div className={styles.controls}><button type="button" disabled={!voices.length} onClick={speaking ? stop : () => read(topic.answer)}><Volume2 size={16}/> {speaking ? "Stop reading" : "Read aloud"}</button>
+        <div className={styles.controls}><button type="button" onClick={speaking ? stop : () => read(topic.answer)}><Volume2 size={16}/> {speaking ? "Stop reading" : "Read aloud"}</button>
         <button type="button" onClick={() => { stop(); setSelected(""); input.current?.focus(); }}>Other topics</button></div>
-        {(!voices.length || voiceError) && <small>{voiceError || "An English device voice is unavailable."}</small>}
       </div> : <div className={styles.topics}>{matches.slice(0, query ? 8 : 4).map(({ t }) => <button type="button" key={t.feature.id} onClick={() => { setSelected(t.feature.id); if (!muted) read(t.answer); }}>{t.question}</button>)}
         {!matches.length && <p>No matching topic. Try a feature name such as Classwork or Profile.</p>}</div>}
     </section>}
