@@ -2,3 +2,7 @@
 @media(max-width:600px){.launchpad{grid-template-columns:1fr;gap:11px}.primaryCard,.supportCard{padding:19px}.launchpad h3{font-size:20px}.cardTop{margin-bottom:13px}.action{margin-top:13px}}
 @media(hover:hover){.primaryCard:hover,.supportCard:hover{transform:translateY(-2px)}}@media(prefers-reduced-motion:reduce){.primaryCard,.supportCard{transition:none}}@media print{.launchpad{display:none!important}}
 
+.launchpad{grid-template-columns:repeat(3,minmax(0,1fr))}.classworkCard{display:block;padding:22px;border:1px solid #cdddc9;border-radius:21px;text-decoration:none;background:linear-gradient(135deg,#eaf3e4,#f5f9f0);color:#365a35;transition:background 170ms,border-color 170ms}.classworkCard:hover{background:#e7f1df;border-color:#aec69d}.classworkCard:focus-visible{outline:3px solid #71975c;outline-offset:3px}.launchpad p{font-size:14px;line-height:1.7}.tag{font-size:12px}.action{font-size:14px}.launchpad h3{font-size:21px}.classworkCard .cardTop{margin-bottom:17px}
+@media(max-width:1050px){.launchpad{grid-template-columns:1fr 1fr}.classworkCard{grid-column:1/-1}.classworkCard p{max-width:680px}}@media(max-width:600px){.launchpad{grid-template-columns:1fr}.classworkCard{padding:19px;grid-column:auto}}@media(prefers-reduced-motion:reduce){.classworkCard{transition:none}}
+
+
