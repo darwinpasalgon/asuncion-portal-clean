@@ -77,8 +77,15 @@ begin
  perform public.classwork_google_backend(secret,'unlock_file',jsonb_build_object('user_id',learner,'post_id',activity,'file_id','classwork_test_lock','lease','one'));
  d:=public.classwork_google_backend(secret,'lock_file',jsonb_build_object('user_id',learner,'post_id',activity,'file_id','classwork_test_lock','lease','two'));
  if d->>'ok'<>'true' then raise exception 'Drive lock not released.';end if;count_tests:=count_tests+1;
+ perform set_config('request.jwt.claim.sub',teacher::text,true);
+ begin perform public.classwork_workspace('archive',jsonb_build_object('post_id',draft,'expected_updated_at','1970-01-01T00:00:00Z'));raise exception 'Stale archive overwrote activity.';exception when serialization_failure then null;end;count_tests:=count_tests+1;
+ d:=public.classwork_workspace('detail',jsonb_build_object('post_id',draft));
+ perform public.classwork_workspace('archive',jsonb_build_object('post_id',draft,'expected_updated_at',d->'post'->>'updated_at'));
+ d:=public.classwork_workspace('workspace',jsonb_build_object('archived',true));
+ if not exists(select 1 from jsonb_array_elements(d->'posts') q where q->>'id'=draft::text) then raise exception 'Archived work missing from teacher history.';end if;count_tests:=count_tests+1;
  perform set_config('anhs.classwork_access_checks',count_tests::text,true);
 end;
 $$;
 select current_setting('anhs.classwork_access_checks')::integer as passed_access_checks;
 rollback;
+
