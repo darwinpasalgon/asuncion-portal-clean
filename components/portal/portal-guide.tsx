@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Volume2, X } from "lucide-react";
 import type { PortalFeature, PortalFeatureGroup } from "@/lib/portal-navigation";
 import styles from "./portal-guide.module.css";
-import { greetingPeriod, portalGreeting } from "@/lib/portal-greeting";
+import { portalGreeting } from "@/lib/portal-greeting";
 
 type Topic = { question: string; answer: string; feature: PortalFeature; keywords: string };
 
@@ -30,7 +30,7 @@ function topicsFor(groups: PortalFeatureGroup[], student: boolean): Topic[] {
   }));
 }
 
-export function PortalGuide({ groups, current, student, userId, fullName }: { groups: PortalFeatureGroup[]; current?: PortalFeature | null; student: boolean; userId: string; fullName: string }) {
+export function PortalGuide({ groups, current, student, userId, fullName, onPortalHome }: { groups: PortalFeatureGroup[]; current?: PortalFeature | null; student: boolean; userId: string; fullName: string; onPortalHome: boolean }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
@@ -57,7 +57,7 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
   useEffect(() => {
     try {
       setMuted(localStorage.getItem("anhs-guide-muted") === "yes");
-      welcomed.current = sessionStorage.getItem("anhs-guide-welcome") === userId;
+      welcomed.current = !onPortalHome && sessionStorage.getItem("anhs-guide-welcome") === userId;
     } catch { /* Preferences are optional on shared browsers. */ }
     const synth = window.speechSynthesis;
     const refresh = () => setVoices((synth?.getVoices() ?? []).filter(v => v.localService && /^en(?:[-_]|$)/i.test(v.lang)));
@@ -74,7 +74,7 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
         synth.cancel();
       }
     };
-  }, [userId]);
+  }, [userId, onPortalHome]);
 
   function rememberWelcome() {
     welcomed.current = true;
@@ -170,7 +170,7 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
     toggle.current?.focus();
   }
   function playClip(clip: string, onStart?: () => void) {
-    const audio = new Audio("/guide-audio/" + clip + ".wav");
+    const audio = new Audio(clip === "welcome" ? "/api/portal/welcome" : "/guide-audio/" + clip + ".wav");
     recording.current = audio;
     audio.onplaying = () => {
       if (recording.current !== audio) return;
@@ -186,7 +186,7 @@ export function PortalGuide({ groups, current, student, userId, fullName }: { gr
   }
   function welcome() {
     const now = new Date();
-    read(portalGreeting(fullName, now), rememberWelcome, greetingPeriod(now));
+    read(portalGreeting(fullName, now), rememberWelcome, "welcome");
   }
   function read(text: string, onStart?: () => void, clip?: string) {
     playbackId.current++;
