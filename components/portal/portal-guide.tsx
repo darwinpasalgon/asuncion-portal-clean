@@ -5,10 +5,10 @@ import Link from "next/link";
 import { Volume2, X } from "lucide-react";
 import type { PortalFeature, PortalFeatureGroup } from "@/lib/portal-navigation";
 import styles from "./portal-guide.module.css";
+import { portalGreeting } from "@/lib/portal-greeting";
 
 type Topic = { question: string; answer: string; feature: PortalFeature; keywords: string };
 
-const greeting = "Hi there! Welcome to the ANHS Academic Portal. Thank you for using the portal!";
 // Browser voice lists expose names and locales, but have no standardized gender field.
 const feminineVoiceName = /\b(female|feminine|rosa|zira|samantha|karen|moira|tessa|veena|serena|hazel|susan|aria|jenny|joanna|salli|ava|allison|joelle|sara|sonia|libby|stephanie|catherine)\b/i;
 
@@ -30,7 +30,7 @@ function topicsFor(groups: PortalFeatureGroup[], student: boolean): Topic[] {
   }));
 }
 
-export function PortalGuide({ groups, current, student }: { groups: PortalFeatureGroup[]; current?: PortalFeature | null; student: boolean }) {
+export function PortalGuide({ groups, current, student, userId, fullName }: { groups: PortalFeatureGroup[]; current?: PortalFeature | null; student: boolean; userId: string; fullName: string }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState("");
@@ -52,7 +52,7 @@ export function PortalGuide({ groups, current, student }: { groups: PortalFeatur
   useEffect(() => {
     try {
       setMuted(localStorage.getItem("anhs-guide-muted") === "yes");
-      welcomed.current = sessionStorage.getItem("anhs-guide-welcome") === "yes";
+      welcomed.current = sessionStorage.getItem("anhs-guide-welcome") === userId;
     } catch { /* Preferences are optional on shared browsers. */ }
     const synth = window.speechSynthesis;
     if (!synth) return;
@@ -66,7 +66,12 @@ export function PortalGuide({ groups, current, student }: { groups: PortalFeatur
         synth.cancel();
       }
     };
-  }, []);
+  }, [userId]);
+
+  function rememberWelcome() {
+    welcomed.current = true;
+    try { sessionStorage.setItem("anhs-guide-welcome", userId); } catch { /* Tab storage is optional. */ }
+  }
 
   useEffect(() => {
     if (open) input.current?.focus();
@@ -76,10 +81,7 @@ export function PortalGuide({ groups, current, student }: { groups: PortalFeatur
     if (muted || welcomed.current || !voices.length) return;
     function greet() {
       if (welcomed.current || document.visibilityState !== "visible") return;
-      read(greeting, () => {
-        welcomed.current = true;
-        try { sessionStorage.setItem("anhs-guide-welcome", "yes"); } catch { /* Tab storage is optional. */ }
-      });
+      read(portalGreeting(fullName), rememberWelcome);
     }
     function onInteraction(event: Event) {
       if (event.target instanceof Element && event.target.closest("[data-portal-guide]")) return;
@@ -96,7 +98,7 @@ export function PortalGuide({ groups, current, student }: { groups: PortalFeatur
     };
     // The greeting uses the voice list captured for this subscription.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [voices, muted]);
+  }, [voices, muted, fullName, userId]);
 
   function stop() {
     if (speech.current) {
@@ -138,12 +140,9 @@ export function PortalGuide({ groups, current, student }: { groups: PortalFeatur
   function openGuide() {
     setOpen(true);
     if (muted) return;
-    const welcome = welcomed.current ? "" : greeting + " ";
+    const welcome = welcomed.current ? "" : portalGreeting(fullName) + " ";
     const intro = current ? "You are in " + current.label + ". " : "";
-    read(welcome + intro + "Choose a question or search for a portal feature.", () => {
-      welcomed.current = true;
-      try { sessionStorage.setItem("anhs-guide-welcome", "yes"); } catch { /* Tab storage is optional. */ }
-    });
+    read(welcome + intro + "Choose a question or search for a portal feature.", rememberWelcome);
   }
   function changeMuted() {
     stop();
