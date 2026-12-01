@@ -30,7 +30,6 @@ import {
 import { useSearchParams } from "next/navigation";
 import { usePortal } from "@/components/portal/portal-shell";
 import FeatureIcon from "@/components/portal/feature-icon";
-import WorkspaceDirectory from "@/components/portal/workspace-directory";
 
 type Role = "student" | "teacher" | "administrator" | "staff_administrator";
 type Page =
@@ -383,7 +382,6 @@ function DashboardHome({
     <section className="panel real-dashboard-home">
       <div className="real-dashboard-heading">
         <div>
-          <span className="real-dashboard-kicker">QUICK ACCESS</span>
           <h2>
             {profile.role === "student"
               ? "My School Day"
@@ -391,9 +389,6 @@ function DashboardHome({
                 ? "My Teaching Workspace"
                 : "Administration Workspace"}
           </h2>
-          <p>
-            Start with your everyday tasks, or explore the feature groups below.
-          </p>
         </div>
         <span className="real-dashboard-role">{displayRole}</span>
       </div>
@@ -925,15 +920,13 @@ export default function PortalPage() {
                 ? `Welcome, ${profile.full_name}.`
                 : pageDisplayTitle(page, profile.role)}
             </h1>
-            <p>
-              {page === "Overview"
-                ? "Your academic information and school tools in one place."
-                : page === "Class schedule"
+            {page !== "Overview" && <p>
+              {page === "Class schedule"
                   ? "Your classes and teaching periods for the week."
                   : page === "School forms"
                     ? "Prepare and print forms for your advisory class."
                     : "Your assigned subjects and sections."}
-            </p>
+            </p>}
           </div>
         </div>
 
@@ -966,10 +959,6 @@ export default function PortalPage() {
               summaryLoading={loading}
             />
             <TopVisitorsCard key={profile.id} />
-            <details className="portal-tool-directory">
-              <summary><span><LayoutDashboard size={18} aria-hidden="true" /><strong>Browse all school tools</strong></span><ChevronRight size={17} aria-hidden="true" /></summary>
-              <WorkspaceDirectory />
-            </details>
 
             {profile.role !== "student" &&
               (personnelAttentionLoading ||
