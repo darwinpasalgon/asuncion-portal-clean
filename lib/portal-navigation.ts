@@ -170,6 +170,14 @@ export function portalNavigation(
     "Plan lessons and support learning",
     "book",
     [
+      (student || teacher || admin) && {
+        id: "classwork",
+        label: "Classwork & Activities",
+        description: student ? "Open class activities, turn in work and read teacher feedback." : "Post assignments, quizzes and materials; review and return student work.",
+        href: "/portal/classwork",
+        icon: "book",
+        keywords: "classwork classroom activity assignment quiz submissions Google Drive feedback",
+      },
       (teacher || admin) && {
         id: "ilaw",
         label: "ILAW Lesson Plans",
@@ -447,4 +455,5 @@ export function searchPortalFeatures(
     }))
     .filter((group) => group.items.length > 0);
 }
+
 
