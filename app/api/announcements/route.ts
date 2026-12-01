@@ -131,7 +131,7 @@ export async function GET(request: NextRequest) {
       getRows(
         `announcements?school_year_id=eq.${encodeURIComponent(
           activeYear.id
-        )}&select=id,school_year_id,announcement_type,title,body,memo_number,memo_date,audience_scope,target_grade,target_section_id,status,published_at,expires_at,created_by,posted_by_name,attachment_path,attachment_name,attachment_mime_type,attachment_size,created_at,updated_at&order=created_at.desc`,
+        )}&select=id,school_year_id,announcement_type,title,body,facebook_post_id,memo_number,memo_date,audience_scope,target_grade,target_section_id,status,published_at,expires_at,created_by,posted_by_name,attachment_path,attachment_name,attachment_mime_type,attachment_size,created_at,updated_at&order=created_at.desc`,
         token
       ),
       getRows(
