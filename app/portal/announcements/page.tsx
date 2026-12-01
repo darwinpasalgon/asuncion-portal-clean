@@ -275,6 +275,9 @@ export default function AnnouncementsPage(){
       announcements.length===0?<div className={styles.empty}><Megaphone size={30}/><strong>No Announcements Yet</strong><span>New school communications will appear here.</span></div>:
       <div className={styles.list}>
         {announcements.map(item=>{
+          const facebookUrl = item.facebook_post_id && /^\d+_\d+$/.test(item.facebook_post_id)
+            ? `https://www.facebook.com/${item.facebook_post_id.replace("_", "/posts/")}`
+            : null;
           const own=item.created_by===profile?.id;
           const canManage=isAdmin||own;
           return <article className={styles.card} key={item.id}>
@@ -299,10 +302,18 @@ export default function AnnouncementsPage(){
 
             {item.body&&<p className={styles.body}>{item.body}</p>}
 
-            {item.facebook_post_id && /^\d+_\d+$/.test(item.facebook_post_id) && (
-              <a href={`https://www.facebook.com/${item.facebook_post_id.replace("_", "/posts/")}`} target="_blank" rel="noopener noreferrer">
-                View original post on Facebook
-              </a>
+            {facebookUrl && (
+              <div className={styles.facebookPost}>
+                <iframe
+                  src={`https://www.facebook.com/plugins/post.php?href=${encodeURIComponent(facebookUrl)}&show_text=false`}
+                  title={`Facebook post from Asuncion National High School: ${item.title}`}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  allow="encrypted-media; fullscreen; picture-in-picture"
+                  allowFullScreen
+                />
+                <a href={facebookUrl} target="_blank" rel="noopener noreferrer">View original post on Facebook</a>
+              </div>
             )}
 
             {item.attachment_name&&<a className={styles.attachment} href={"/api/announcements/file?id="+encodeURIComponent(item.id)} target="_blank" rel="noreferrer">
