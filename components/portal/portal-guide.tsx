@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Volume2, X } from "lucide-react";
 import type { PortalFeature, PortalFeatureGroup } from "@/lib/portal-navigation";
 import styles from "./portal-guide.module.css";
-import { portalGreeting } from "@/lib/portal-greeting";
 
 type Topic = { question: string; answer: string; feature: PortalFeature; keywords: string };
 
@@ -93,7 +92,7 @@ export function PortalGuide({ groups, current, student, userId, fullName, onPort
     }
     function onInteraction(event: Event) {
       if (event.target instanceof Element && event.target.closest("[data-portal-guide]")) return;
-      if (!welcomed.current) greet();
+      if (!welcomed.current && !recording.current) greet();
     }
     greet();
     document.addEventListener("visibilitychange", greet);
@@ -185,8 +184,9 @@ export function PortalGuide({ groups, current, student, userId, fullName, onPort
     });
   }
   function welcome() {
-    const now = new Date();
-    read(portalGreeting(fullName, now), rememberWelcome, "welcome");
+    playbackId.current++;
+    stop();
+    playClip("welcome", rememberWelcome);
   }
   function read(text: string, onStart?: () => void, clip?: string) {
     playbackId.current++;

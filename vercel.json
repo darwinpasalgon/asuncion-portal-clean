@@ -1,6 +1,6 @@
 {
   "framework": "nextjs",
-  "buildCommand": "pnpm build",
+  "buildCommand": "node scripts/prepare-teacher-voice.mjs && pnpm build",
   "installCommand": "pnpm install --frozen-lockfile",
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": [
