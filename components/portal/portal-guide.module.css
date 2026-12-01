@@ -1,6 +1,15 @@
 .guide { position: fixed; bottom: 18px; right: 18px; z-index: 42; display: grid; justify-items: end; gap: 8px; color: #234632; }
 .launch, .panel button { cursor: pointer; font: inherit; }
-.launch { display: flex; align-items: center; gap: 8px; padding: 9px 15px; border: 1px solid #fff; border-radius: 24px; background: #28563b; color: white; box-shadow: 0 3px 14px #16382430; }
+.launch { display: block; padding: 0; border: 0; border-radius: 16px; background: transparent; width: 78px; aspect-ratio: 125 / 256; }
+.launch:focus-visible { outline: 3px solid #2c6746; outline-offset: 2px; }
+.character { display: block; height: 100%; background: url('/teacher-companion.webp') left center / 300% 100% no-repeat; transform-origin: 55% 98%; animation: breathe 4s ease-in-out infinite; }
+.launch[data-speaking="true"] .character { animation: speak .39s step-end infinite, gesture 1.8s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: rotate(.9deg) scaleY(1.012); } }
+@keyframes gesture { 50% { transform: rotate(-2deg) translateY(-1px); } }
+@keyframes speak { 0%, 65% { background-position-x: 100%; } 40%, 85% { background-position-x: 50%; } }
+@media (max-width: 767px), (max-height: 560px) { .launch { width: 52px; } }
+@media (max-height: 560px) { .guide .panel { max-height: 42dvh; } }
+@media (prefers-reduced-motion: reduce) { .character, .launch[data-speaking="true"] .character { animation: none; } .launch[data-speaking="true"] .character { background-position-x: 100%; } }
 .panel { width: min(340px, calc(100vw - 32px)); max-height: min(60dvh, 520px); overflow: auto; padding: 18px; border: 1px solid #cbdacb; border-radius: 18px; background: white; box-shadow: 0 8px 32px #17362326; font-size: 14px; line-height: 1.5; }
 .panel header, .controls { display: flex; align-items: center; gap: 8px; }
 .panel header button { margin-left: auto; }
@@ -14,5 +23,3 @@
 .controls { margin: 10px 0 4px; flex-wrap: wrap; }
 @media (max-width: 767px) { .guide { bottom: calc(88px + env(safe-area-inset-bottom)); right: 12px; } }
 @media print { .guide { display: none; } }
-.fullAvatar { width: 65px; height: 98px; object-fit: contain; border-radius: 12px; }
-.portrait { width: 36px; height: 36px; border-radius: 50%; background: #dbf4dc url('/portal-guide.jpg') center 4% / 160% auto no-repeat; }

@@ -103,7 +103,13 @@ export function PortalGuide({ groups, current, student }: { groups: PortalFeatur
     if (!voices.length) return;
     stop();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.onstart = () => { if (speech.current === utterance) onStart?.(); };
+    utterance.onstart = () => {
+      if (speech.current !== utterance) return;
+      setSpeaking(true);
+      onStart?.();
+    };
+    utterance.onpause = () => { if (speech.current === utterance) setSpeaking(false); };
+    utterance.onresume = () => { if (speech.current === utterance) setSpeaking(true); };
     utterance.voice = voices.find(v => v.lang.toLowerCase() === "en-ph") ?? voices[0];
     utterance.lang = utterance.voice.lang;
     utterance.onend = () => { if (speech.current === utterance) stop(); };
@@ -113,7 +119,6 @@ export function PortalGuide({ groups, current, student }: { groups: PortalFeatur
       setVoiceError("This device could not play the answer.");
     };
     speech.current = utterance;
-    setSpeaking(true);
     window.speechSynthesis.speak(utterance);
   }
   function openGuide() {
@@ -133,7 +138,7 @@ export function PortalGuide({ groups, current, student }: { groups: PortalFeatur
   }
   return <aside className={styles.guide} data-portal-guide aria-label="Portal guide" onKeyDown={e => { if (open && e.key === "Escape") close(); }}>
     {open && <section id="portal-guide-panel" className={styles.panel} aria-label="Ask the portal guide">
-      <header><img className={styles.fullAvatar} src="/portal-guide.jpg" alt="" /><div><strong>Portal guide</strong><br/><button type="button" aria-pressed={!muted} onClick={changeMuted}>Auto voice {muted ? "off" : "on"}</button></div><button type="button" aria-label="Close guide" onClick={close}><X size={18}/></button></header>
+      <header><div><strong>Portal guide</strong><br/><button type="button" aria-pressed={!muted} onClick={changeMuted}>Auto voice {muted ? "off" : "on"}</button></div><button type="button" aria-label="Close guide" onClick={close}><X size={18}/></button></header>
       <label>What would you like to do?<input ref={input} value={query} placeholder="Search portal features" onChange={e => { stop(); setQuery(e.target.value); setSelected(""); }}/></label>
       {topic ? <div aria-live="polite"><strong>{topic.question}</strong><p>{topic.answer}</p>
         <Link href={topic.feature.href} onClick={close}>Open {topic.feature.label}</Link>
@@ -143,6 +148,6 @@ export function PortalGuide({ groups, current, student }: { groups: PortalFeatur
       </div> : <div className={styles.topics}>{matches.slice(0, query ? 8 : 4).map(({ t }) => <button type="button" key={t.feature.id} onClick={() => { setSelected(t.feature.id); if (!muted) read(t.answer); }}>{t.question}</button>)}
         {!matches.length && <p>No matching topic. Try a feature name such as Classwork or Profile.</p>}</div>}
     </section>}
-    <button ref={toggle} type="button" className={styles.launch} aria-expanded={open} aria-controls={open ? "portal-guide-panel" : undefined} onClick={() => open ? close() : openGuide()}><span className={styles.portrait} aria-hidden="true"/> Portal guide</button>
+    <button ref={toggle} type="button" className={styles.launch} data-speaking={speaking} title={open ? "Close portal guide" : "Ask the portal guide"} aria-label={open ? "Close portal guide" : "Ask the portal guide"} aria-expanded={open} aria-controls={open ? "portal-guide-panel" : undefined} onClick={() => open ? close() : openGuide()}><span className={styles.character} aria-hidden="true"/></button>
   </aside>;
 }
