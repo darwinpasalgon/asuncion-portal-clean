@@ -14,9 +14,10 @@ export async function GET(request:NextRequest){
 export async function POST(request:NextRequest){
  try{
   classworkOrigin(request);
-  const {profile}=await learningIdentity(request);
+  const {profile,token}=await learningIdentity(request);
   if(profile.role!=="student")throw new LearningError("Google attachments are connected through each learner's own account.",403);
   const v=record(await learningBody(request)),postId=cwId(v.post_id);
+  if(v.action==="cancel")return learningJson(await classworkRpc("cancel_google",{state_hash:cwText(v.state_hash,"Google request",64,true)},token));
   if(v.action==="disconnect"){await disconnectGoogle(profile.id,postId);return learningJson({ok:true});}
   if(v.action!=="start")throw new LearningError("Choose a valid Google action.");
   const origin=process.env.ANHS_PUBLIC_ORIGIN??"https://asuncion-nhs.vercel.app";

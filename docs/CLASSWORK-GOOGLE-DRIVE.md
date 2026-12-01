@@ -28,7 +28,7 @@ Google refresh/access tokens are encrypted with AES-256-GCM in private server-on
 The Classwork workflow works without Google credentials. Drive attachment controls show a setup message until the required credentials exist. Never paste client secrets into chat, commit them to GitHub or include them in the APK.
 
 1. In a school-controlled Google Cloud project, enable **Google Drive API** and **Google Picker API**.
-2. Configure Google Auth branding, support contact, audience and consent. Homepage: `https://asuncion-nhs.vercel.app`. Classwork privacy policy: `https://asuncion-nhs.vercel.app/classwork-privacy`. Choose an audience that permits the students' actual Google accounts. If testing, add test users. External apps in Testing can have refresh tokens expire after seven days; review production publishing and any domain-verification requirements before school-wide use.
+2. Configure Google Auth branding, support contact, audience and consent. Homepage: `https://asuncion-nhs.vercel.app/classwork-info`. Classwork privacy policy: `https://asuncion-nhs.vercel.app/classwork-privacy`. Choose an audience that permits the students' actual Google accounts. If testing, add test users. External apps in Testing can have refresh tokens expire after seven days; review production publishing and any domain-verification requirements before school-wide use.
 3. Create an OAuth client with application type **Web application**.
 4. Register this exact authorized redirect URI:
 
@@ -53,7 +53,7 @@ The redirect-based Picker does not need a browser API key or a project-number Pi
 
 ## Android
 
-The owner backup uses Android Browser Helper's Trusted Web Activity, rather than an embedded WebView. The hosted Classwork page becomes available through the same website. Google authorization and Picker open in the system browser; the student then returns to the activity. Expiring, single-use state plus authenticated status polling keeps this flow independent of browser/app cookie sharing. No portal session or Google token is placed in the return URL. A separate signed APK release is not created by this website change.
+The owner backup uses Android Browser Helper's Trusted Web Activity. The hosted Classwork page becomes available through the same website. Google authorization and Picker open in the system browser; the student then returns to the activity. The callback requires the same learner's portal session as the initiating request. If the external browser has a different cookie session, the student must sign in to the portal in that browser and start the attachment again. Expiring single-use state, PKCE and authenticated status polling keep requests with the correct learner. No portal session or Google token is placed in the return URL. A separate signed APK release is not created by this website change.
 
 ## Validation
 

@@ -91,3 +91,17 @@ test('Drive failures cannot be recorded as verified attachments',async()=>{
  scope.fetch=async()=>Response.json({name:'Someone else’s file',ownedByMe:false,mimeType:'application/pdf'});
  const other=load('lib/classwork-google.ts',scope,['shareFile']);await assert.rejects(()=>other.shareFile('abcdefghijklm123','access',['teacher@deped.gov.ph']),/own/);
 });
+test('Google Picker requests only selected files and never puts secrets in its URL',async()=>{
+ const calls=[];class LearningError extends Error{};
+ const scope={LearningError,URLSearchParams,URL,Date,process:{env:{GOOGLE_DRIVE_CLIENT_ID:'test-client-id',GOOGLE_DRIVE_CLIENT_SECRET:'test-client-secret',GOOGLE_DRIVE_TOKEN_KEY:'test-key',CLASSWORK_SERVER_KEY:'test-capability'}},
+  googleBackend:async(action,data)=>{calls.push({action,data});return {ok:true};},driveFileId:x=>'abcdefghijklm123',nonce:()=> 'a'.repeat(43),challenge:x=>'test-pkce-challenge',hash:x=>'state-hash',seal:()=> 'encrypted-verifier',unseal:x=>x};
+ const m=load('lib/classwork-google.ts',scope,['startPicker']),d=await m.startPicker(ids.student,ids.post,'https://drive.google.com/file/d/abcdefghijklm123/view'),u=new URL(d.url);
+ assert.equal(u.searchParams.get('scope'),'https://www.googleapis.com/auth/drive.file');assert.equal(u.searchParams.get('trigger_onepick'),'true');assert.equal(u.searchParams.get('code_challenge_method'),'S256');assert.equal(u.searchParams.get('file_ids'),'abcdefghijklm123');assert.ok(!d.url.includes('test-client-secret'));assert.ok(!d.url.includes('test-capability'));assert.equal(calls[0].data.user_id,ids.student);assert.equal(calls[0].data.encrypted_verifier,'encrypted-verifier');
+});
+test('OAuth callback binds state consumption to the same signed-in learner',async()=>{
+ const calls=[];class LearningError extends Error{};
+ const scope={LearningError,URLSearchParams,URL,Date,process:{env:{}},googleBackend:async(action,data)=>{calls.push({action,data});throw new LearningError('Wrong learner session');},driveFileId:x=>x,nonce:()=>'',challenge:x=>x,hash:x=>'state-hash',seal:x=>x,unseal:x=>x};
+ const m=load('lib/classwork-google.ts',scope,['finishPicker']);
+ await assert.rejects(()=>m.finishPicker(new URLSearchParams({state:'a'.repeat(43),code:'code',picked_file_ids:'abcdefghijklm123'}),ids.student),/Wrong learner/);
+ assert.equal(calls.length,1);assert.equal(calls[0].action,'consume');assert.equal(calls[0].data.expected_user_id,ids.student);
+});

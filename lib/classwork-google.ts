@@ -78,18 +78,21 @@ async function readAndShareFile(fileId:string,accessToken:string,teachers:string
   if(n===19)throw new LearningError("This file has too many sharing permissions to verify.",409);
  }
  for(const email of [...new Set(teachers.map(t=>t.toLowerCase()))]){
-  const exists=permissions.some(p=>!p.deleted&&p.type==="user"&&p.emailAddress?.toLowerCase()===email&&["reader","commenter","writer","owner","organizer","fileOrganizer"].includes(p.role)&&!p.expirationTime);
-  if(exists)continue;
+  const existing=permissions.find(p=>!p.deleted&&p.type==="user"&&p.emailAddress?.toLowerCase()===email&&["reader","commenter","writer","owner","organizer","fileOrganizer"].includes(p.role));
+  if(existing){
+   if(!existing.expirationTime||Date.parse(existing.expirationTime)>Date.now())continue;
+   throw new LearningError("Your teacher’s existing access to this file has expired. Renew that permission in Google Drive, then attach the file again.",409);
+  }
   if(!f.capabilities?.canShare)throw new LearningError("Google does not allow this file to be shared. Choose another file or ask your teacher for help.",409);
   const granted=await googleJson(base+"/permissions?sendNotificationEmail=false&fields=id,type,role,emailAddress",accessToken,{method:"POST",body:JSON.stringify({type:"user",role:"reader",emailAddress:email})});
   if(!granted?.id||!["reader","commenter","writer","owner"].includes(granted.role)||granted.emailAddress?.toLowerCase()!==email)throw new LearningError("Google did not confirm teacher access. Try again before turning in.",409);
  }
  return {file_id:fileId,name:String(f.name??"Drive file").slice(0,500),mime_type:String(f.mimeType??"application/octet-stream"),url:`https://drive.google.com/file/d/${fileId}/view`,verified_emails:[...new Set(teachers.map(t=>t.toLowerCase()))]};
 }
-export async function finishPicker(params:URLSearchParams){
+export async function finishPicker(params:URLSearchParams,portalUserId:string){
  const state=params.get("state")??"";
  if(!/^[A-Za-z0-9_-]{43}$/.test(state))throw new LearningError("This Google request is invalid or expired.",400);
- const stateHash=hash(state),saved=await googleBackend("consume",{state_hash:stateHash});
+ const stateHash=hash(state),saved=await googleBackend("consume",{state_hash:stateHash,expected_user_id:portalUserId});
  try{
   if(params.get("error"))throw new LearningError("Google Drive selection was cancelled. Your portal response is still available.");
   const code=params.get("code")??"",picked=(params.get("picked_file_ids")??"").split(",").filter(Boolean);
