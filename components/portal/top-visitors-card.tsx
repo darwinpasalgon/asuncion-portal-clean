@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown, RefreshCw, Trophy } from "lucide-react";
-import type { PortalVisitorsReport } from "@/lib/portal-visitors";
+import { BookOpen, ChevronDown, GraduationCap, RefreshCw, Trophy } from "lucide-react";
+import type { PortalVisitor, PortalVisitorsReport } from "@/lib/portal-visitors";
 import styles from "./top-visitors-card.module.css";
 
 function displayDate(date: string) {
@@ -63,18 +63,49 @@ export default function TopVisitorsCard() {
   return <TopVisitorsView report={report} loading={loading} error={error} onRefresh={() => setRefresh(value => value + 1)} />;
 }
 
+function VisitorRanking({ group, visitors }: { group: "teachers" | "students"; visitors: PortalVisitor[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? visitors : visitors.slice(0, 5);
+  const teachers = group === "teachers";
+  const Icon = teachers ? BookOpen : GraduationCap;
+  const headingId = "portal-visitors-" + group + "-heading";
+  const listId = "portal-visitors-" + group + "-list";
+  return (
+    <section className={styles.ranking} aria-labelledby={headingId}>
+      <header className={styles.groupHeader}>
+        <div><Icon size={18} aria-hidden="true" /><h3 id={headingId}>Top 20 {teachers ? "Teachers" : "Students"}</h3></div>
+        <span>{visitors.length} {visitors.length === 1 ? teachers ? "teacher" : "student" : group}</span>
+      </header>
+      {!visitors.length ? <p className={styles.empty}>{teachers ? "Teachers" : "Students"} will appear here as they visit the portal.</p> : (
+        <ol className={styles.list} id={listId}>
+          {visible.map(visitor => (
+            <li key={visitor.rank} className={visitor.is_you ? styles.you : undefined}>
+              <span className={styles.rank} aria-label={"Rank " + visitor.rank}>{visitor.rank}</span>
+              <div className={styles.name}><strong>{visitor.full_name}</strong>{visitor.is_you && <span className={styles.youBadge}>You</span>}</div>
+              <div className={styles.count}><strong>{visitor.visit_days}</strong><span>{visitor.visit_days === 1 ? "day" : "days"}</span></div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {visitors.length > 5 && (
+        <button type="button" className={styles.expand} onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-controls={listId}>
+          {expanded ? "Show fewer " + group : "View all " + visitors.length + " " + group}
+          <ChevronDown size={15} aria-hidden="true" className={expanded ? styles.rotated : undefined} />
+        </button>
+      )}
+    </section>
+  );
+}
+
 export function TopVisitorsView({ report, loading, error, onRefresh }: {
   report: PortalVisitorsReport | null; loading: boolean; error: string; onRefresh: () => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const visitors = report?.visitors ?? [];
-  const visible = expanded ? visitors : visitors.slice(0, 5);
   return (
     <section className={styles.card} aria-labelledby="portal-visitors-heading" aria-busy={loading}>
       <header className={styles.header}>
         <div className={styles.heading}>
           <span className={styles.icon}><Trophy size={20} aria-hidden="true" /></span>
-          <div><h2 id="portal-visitors-heading">Top 20 Portal Visitors</h2><p>School community · Last 30 days</p></div>
+          <div><h2 id="portal-visitors-heading">Top Portal Visitors</h2><p>Teachers and students · Last 30 days</p></div>
         </div>
         <button type="button" className={styles.refresh} disabled={loading} onClick={onRefresh} aria-label="Refresh top visitors">
           <RefreshCw size={15} aria-hidden="true" className={loading ? styles.spinning : undefined} /><span>Refresh</span>
@@ -82,22 +113,14 @@ export function TopVisitorsView({ report, loading, error, onRefresh }: {
       </header>
       {error && <p className={styles.error} role="alert">{error}</p>}
       {!report && loading && <p className={styles.empty} role="status">Loading portal visitors…</p>}
-      {report && !visitors.length && <p className={styles.empty}>Names will appear as members visit the portal.</p>}
-      {visitors.length > 0 && <ol className={styles.list} id="portal-visitors-list">
-        {visible.map(visitor => <li key={visitor.rank} className={visitor.is_you ? styles.you : undefined}>
-          <span className={styles.rank} aria-label={"Rank " + visitor.rank}>{visitor.rank}</span>
-          <div className={styles.name}><strong>{visitor.full_name}</strong>{visitor.is_you && <span className={styles.youBadge}>You</span>}</div>
-          <div className={styles.count}><strong>{visitor.visit_days}</strong><span>{visitor.visit_days === 1 ? "day" : "days"}</span></div>
-        </li>)}
-      </ol>}
-      {visitors.length > 5 && <button type="button" className={styles.expand} onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-controls="portal-visitors-list">
-        {expanded ? "Show less" : "View all " + visitors.length + " visitors"}<ChevronDown size={15} aria-hidden="true" className={expanded ? styles.rotated : undefined} />
-      </button>}
+      {report && <div className={styles.rankings}>
+        <VisitorRanking group="teachers" visitors={report.teachers} />
+        <VisitorRanking group="students" visitors={report.students} />
+      </div>}
       <footer className={styles.footer}>
-        <span>One visit per person per day. Equal totals are listed alphabetically.</span>
+        <span>Separate rankings. One visit per person per day. Equal totals are listed alphabetically.</span>
         {report && <span>Tracking since {displayDate(report.tracking_started_on)}.</span>}
       </footer>
     </section>
   );
 }
-
