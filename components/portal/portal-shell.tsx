@@ -640,7 +640,7 @@ function PortalFrame({ children }: { children: ReactNode }) {
         >
           {children}
         </div>
-        <PortalGuide key={profile.id + pathname + (pathname === "/portal" ? "" : "?" + params.toString())} groups={groups} current={current?.item} student={profile.role === "student"} userId={profile.id} fullName={profile.full_name} onPortalHome={pathname === "/portal"} />
+        <PortalGuide key={profile.id} groups={groups} current={current?.item} student={profile.role === "student"} />
         <nav className={styles.mobileDock} aria-label="Mobile quick access">
           {dockItems.map(item => <a key={item.id} href={item.href} aria-current={current?.item.id === item.id ? "page" : undefined}><FeatureIcon name={item.icon} size={20}/><span>{item.id === "home" ? "Home" : item.id === "ilaw" ? "ILAW" : item.id === "aral-support" ? "ARAL" : item.id === "resources" ? "Learn" : item.id === "community" ? "Chat" : "Profile"}</span></a>)}
           <button onClick={() => setOpenMobile(true)} aria-label="Open all school tools"><FeatureIcon name="settings" size={20}/><span>More</span></button>
