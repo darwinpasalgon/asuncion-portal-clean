@@ -13,3 +13,10 @@
 .photo span { position: absolute; transform: translate(-50%,-50%); pointer-events: none; border-radius: 100%; background: #482777; color: white; padding: 1px 5px; }
 .printFrame { position: absolute; width: 1px; height: 1px; border: none; clip-path: inset(50%); }
 .review { display: grid; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: 8px; }
+
+.page textarea { border:1px solid #b8adbf;padding:10px;border-radius:8px;min-width:0;width:100%;font-size:16px;resize:vertical; }
+.page input,.page select { font-size:16px;min-height:44px; }
+.page button { min-height:44px;margin-right:6px; }
+.presets { display:flex;flex-wrap:wrap;gap:6px;margin:8px 0; }
+.presets button { background:#ede7f5;color:#482777;margin:0;min-width:44px; }
+.presets button[aria-pressed="true"] { background:#482777;color:white; }

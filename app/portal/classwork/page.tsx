@@ -7,6 +7,7 @@ import { ClassworkPost, ClassworkSubmission, DriveAttachment, QuizQuestion, Teac
 import { csvCell } from "@/lib/learning-workspaces";
 import { DriveResources } from "./drive-resources";
 import styles from "./classwork.module.css";
+import { usePhoneScanner } from "@/lib/use-phone-scanner";
 
 type Comment={id:string;student_id:string;author_id:string;author_name:string;message:string;created_at:string};
 type Detail={post:ClassworkPost;submissions:ClassworkSubmission[];roster:{id:string;full_name:string}[];comments:Comment[];files:DriveAttachment[]};
@@ -23,6 +24,7 @@ async function api(url:string,body?:unknown){
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error??"Classwork is unavailable. Try again.");return d;
 }
 export default function ClassworkPage(){
+ const phoneScanner=usePhoneScanner();
  const {session}=usePortal(),student=session.profile.role==="student",allowed=["student","teacher","administrator"].includes(session.profile.role);
  const [workspace,setWorkspace]=useState<Workspace|null>(null),[classId,setClassId]=useState(""),[archived,setArchived]=useState(false);
  const [detail,setDetail]=useState<Detail|null>(null),[form,setForm]=useState<PostForm|null>(null),[query,setQuery]=useState(""),[topic,setTopic]=useState(""),[filter,setFilter]=useState("all");
@@ -148,7 +150,7 @@ export default function ClassworkPage(){
  </section>;
  return <div className={styles.page}>
   <header className={styles.hero}><div><span className={styles.eyebrow}><BookOpen size={17}/> {student?"MY LEARNING":"TEACHING & LEARNING"}</span><h1>Classwork</h1><p>{student?"Your activities, learning materials and teacher feedback, together.":"Plan class activities, follow submissions and give each learner a clear next step."}</p></div>
-   {!student&&<a className={styles.secondary} href="/portal/classwork/paper-quiz" onClick={e=>{if(!canLeave())e.preventDefault();}}>Scan a paper quiz</a>}
+   {!student&&phoneScanner&&<a className={styles.secondary} href="/portal/classwork/paper-quiz" onClick={e=>{if(!canLeave())e.preventDefault();}}>Paper Assessment Scanner</a>}
    {!student&&<button className={styles.primary} disabled={busy||!workspace?.classes.length} onClick={()=>{if(canLeave()){setForm(emptyPost(classId||workspace?.classes[0]?.id));setDetail(null);setError("");setNotice("");}}}><Plus size={18}/> Create classwork</button>}
   </header>
   {error&&<div className={styles.error} role="alert">{error}<button aria-label="Dismiss error" onClick={()=>setError("")}><X size={16}/></button></div>}
