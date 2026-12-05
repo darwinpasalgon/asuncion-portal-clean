@@ -1,6 +1,8 @@
 "use client";
 
 import LearningLaunchpad from "@/components/learning/learning-launchpad";
+import RecentAnnouncements from "@/components/portal/recent-announcements";
+import overviewStyles from "@/components/portal/overview.module.css";
 import TopVisitorsCard from "@/components/portal/top-visitors-card";
 
 import { gradeLabel } from "@/lib/grade-label";
@@ -393,7 +395,6 @@ function DashboardHome({
         <span className="real-dashboard-role">{displayRole}</span>
       </div>
 
-      <LearningLaunchpad role={profile.role} />
 
       {(profile.role === "administrator" ||
         (profile.role === "staff_administrator" &&
@@ -543,6 +544,9 @@ function DashboardHome({
           </>
         )}
       </div>
+
+      {features.some(item => item.id === "announcements") && <RecentAnnouncements key={profile.id} />}
+      <div className={overviewStyles.learning}><LearningLaunchpad role={profile.role} /></div>
 
       <div className="real-dashboard-actions">
         {actions.map((action) => (
@@ -907,7 +911,7 @@ export default function PortalPage() {
 
   return (
     <main className="workspace">
-      <div className="page-wrap">
+      <div className={page === "Overview" ? `page-wrap ${overviewStyles.overview}` : "page-wrap"}>
         <div className="page-heading">
           <div>
             <p className="eyebrow">

@@ -127,6 +127,21 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    if (request.nextUrl.searchParams.get("view") === "overview") {
+      const now = new Date().toISOString();
+      const query = new URLSearchParams({
+        school_year_id: "eq." + activeYear.id,
+        status: "eq.published",
+        published_at: "lte." + now,
+        or: "(expires_at.is.null,expires_at.gt." + now + ")",
+        select: "id,title,published_at",
+        order: "published_at.desc,id.desc",
+        limit: "2",
+      });
+      const announcements = await getRows("announcements?" + query, token);
+      return NextResponse.json({ announcements }, { headers: { "Cache-Control": "private, no-store" } });
+    }
+
     const [announcements, grades, sections] = await Promise.all([
       getRows(
         `announcements?school_year_id=eq.${encodeURIComponent(
