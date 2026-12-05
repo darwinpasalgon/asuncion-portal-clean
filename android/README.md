@@ -1,10 +1,10 @@
 # ANHS Academic Portal for Android
 
-Version **2.0.0**, version code **2**. Package: `ph.edu.asuncionnhs.portal`.
+Version **2.5.0**, version code **3**. Package: `ph.edu.asuncionnhs.portal`.
 
 The app opens the live [ANHS portal](https://asuncion-nhs.vercel.app/) as a Trusted Web Activity. ILAW planning, ARAL support, and the refreshed learning interface are provided by the website. Internet access and a compatible browser are required. The native opening screen and system colors match the refreshed portal.
 
-The v2 APK retains the original v1 release certificate and package. It is intended to install over v1 as an update. Android 6.0 (API 23) or later is required; compile and target SDK are API 36.
+The v2.5 APK uses the original release certificate and package so it can update an existing v1 or v2 installation. Android 6.0 (API 23) or later is required; compile and target SDK are API 36.
 
 ## Build
 
@@ -22,11 +22,11 @@ The repository includes the Gradle wrapper and pins the Gradle distribution chec
 
 ## Release checks
 
-[verification.json](releases/verification.json) records the APK hash, version, certificate match, live website association, ZIP alignment, and lint result. Android lint completed with zero errors and eight warnings inherited from the generated v1 project (tool update advice, data-extraction configuration advice, and unused generated resources).
+The signed version 2.5.0 APK passed signature and ZIP alignment checks. The certificate matches the website association. Its SHA-256 is "c62c704cd07a0982d6b04ac0e9c88d1b651007a301030f7c4a7d2ed5b2862c68". The release build and Android lint completed successfully. [Version 2.0 verification](releases/verification.json) is available for the previous build.
 
 An actual Android phone test remains outstanding. Before school-wide distribution:
 
-1. Install the APK over v1 on a test phone, without uninstalling the existing app.
+1. Install the APK over the previous version on a test phone, without uninstalling the existing app.
 2. Confirm the app opens the portal and existing sign-in/password-change flows work.
 3. Use a teacher account to save and export an ILAW lesson plan.
 4. Assign an ARAL support plan through the administrator view; check the tutor view and the assigned student's activity/help-request view.
