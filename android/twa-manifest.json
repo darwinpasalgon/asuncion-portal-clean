@@ -19,8 +19,8 @@
     "path": "../private-release/anhs-release.p12",
     "alias": "anhs-portal"
   },
-  "appVersionName": "2.0.0",
-  "appVersionCode": 2,
+  "appVersionName": "2.5.0",
+  "appVersionCode": 3,
   "shortcuts": [],
   "generatorApp": "@bubblewrap/cli",
   "fallbackType": "customtabs",
@@ -38,5 +38,5 @@
   "additionalTrustedOrigins": [],
   "retainedBundles": [],
   "displayOverride": [],
-  "appVersion": "2.0.0"
+  "appVersion": "2.5.0"
 }
