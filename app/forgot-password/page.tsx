@@ -124,6 +124,18 @@ export default function ForgotPasswordPage() {
             </>
           )}
 
+          <p>
+            After submitting your request, contact Darwin Pasalgon to verify your identity.
+            Email{" "}
+            <a className={styles.publicLink} href="mailto:darwin.pasalgon@deped.gov.ph">
+              darwin.pasalgon@deped.gov.ph
+            </a>{" "}
+            or{" "}
+            <a className={styles.publicLink} href="https://m.me/shintooooiii">
+              send a message on Messenger
+            </a>.
+          </p>
+
           <div className={styles.noticeBox}>
             For privacy, this page does not reveal whether an LRN or email exists
             in the portal.

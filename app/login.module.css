@@ -66,3 +66,10 @@
 .signInButton { background: #482777; border-color: #482777; box-shadow: none; }
 .signInButton:hover { background: #361b60; }
 .intro h2 { color: #30213f; }
+.publicLink {
+  color: #584672;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
