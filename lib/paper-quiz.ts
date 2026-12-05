@@ -23,7 +23,8 @@ export function bubble(row: number, column: number, count = 20): Point {
     y: 58 + (row % layout.rows) * 36 };
 }
 function xml(value: string) {
-  return value.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c] ?? c));
+  const entities: Record<string,string> = {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"};
+  return value.replace(/[&<>"']/g, c => entities[c] ?? c);
 }
 export function sheetMarkup(count = 20, type: AssessmentType = "Quiz") {
   const layout = sheetLayout(count);
@@ -36,7 +37,7 @@ export function sheetMarkup(count = 20, type: AssessmentType = "Quiz") {
   const corners = [[0,0],[layout.width,0],[layout.width,layout.height],[0,layout.height]];
   const headers=Array.from({length:layout.blocks},(_,block)=>choices.map((choice,col)=>text(bubble(block*layout.rows,col,count).x, count<=20?19:32,choice,true)).join("")).join("");
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(layout.width+60)+' '+(layout.height+150)+'" font-family="Arial,sans-serif" font-size="14">'+
-    '<rect width="100%" height="100%" fill="white"/>'+
+    '<rect width="100%" height="100%" fill="#fff"/>'+
     text(30,24,"Asuncion National High School")+
     text(30,45,type+" · "+count+" items · Shade one circle per item.")+
     text(30,70,"Name: ______________________________")+
