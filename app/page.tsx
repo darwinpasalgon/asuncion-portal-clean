@@ -220,6 +220,11 @@ export default function LoginPage() {
             </button>
           </form>
 
+          <div className={styles.accountPrompt}>
+            <a className={styles.publicLink} href="https://drive.usercontent.google.com/download?id=1bJ2DZRoZ4s2iia1tfL62otUPC58rO9Bj&export=download&confirm=t">
+              Download Android app · v2.5.0
+            </a>
+          </div>
 
           <div className={styles.demoNote}>
             <ShieldCheck size={17} />
