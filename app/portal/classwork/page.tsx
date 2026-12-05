@@ -148,6 +148,7 @@ export default function ClassworkPage(){
  </section>;
  return <div className={styles.page}>
   <header className={styles.hero}><div><span className={styles.eyebrow}><BookOpen size={17}/> {student?"MY LEARNING":"TEACHING & LEARNING"}</span><h1>Classwork</h1><p>{student?"Your activities, learning materials and teacher feedback, together.":"Plan class activities, follow submissions and give each learner a clear next step."}</p></div>
+   {!student&&<a className={styles.secondary} href="/portal/classwork/paper-quiz" onClick={e=>{if(!canLeave())e.preventDefault();}}>Scan a paper quiz</a>}
    {!student&&<button className={styles.primary} disabled={busy||!workspace?.classes.length} onClick={()=>{if(canLeave()){setForm(emptyPost(classId||workspace?.classes[0]?.id));setDetail(null);setError("");setNotice("");}}}><Plus size={18}/> Create classwork</button>}
   </header>
   {error&&<div className={styles.error} role="alert">{error}<button aria-label="Dismiss error" onClick={()=>setError("")}><X size={16}/></button></div>}
