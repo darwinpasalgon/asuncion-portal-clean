@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School document requests · Asuncion NHS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f4f8;color:#302443;font:15px/1.5 system-ui,sans-serif}
+main{max-width:850px;margin:auto;padding:28px 18px}
+header,nav,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header img{width:52px;height:52px}header b{display:block;font-size:16px}
+small,p{color:#645d72}small{font-size:13px}
+h1{font:normal clamp(30px,5vw,42px)/1.1 Georgia,serif;letter-spacing:-1px;margin:32px 0 18px}
+h2{font-size:19px;margin:0 0 12px}p{margin:8px 0 16px}
+nav{gap:5px;margin-bottom:16px}
+button,input,select{font:inherit;border:1px solid #d9d4e2;border-radius:9px;padding:11px 13px;min-height:44px;background:white;color:inherit}
+button{font-weight:600;cursor:pointer}nav button{border:0;background:transparent;font-size:14px}
+button[aria-pressed=true],button[type=submit]{background:#4b306d;color:white}
+button:hover{box-shadow:0 0 0 2px #b8aacb}button:disabled{opacity:.55}
+article,details{padding:clamp(16px,4vw,30px);background:white;border:1px solid #e5dfeb;border-radius:18px;margin:12px 0;box-shadow:0 5px 20px #34244605}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:18px 0}
+label{display:grid;gap:6px;font-size:14px;font-weight:600}
+input,select{width:100%;min-width:0;font-weight:400;font-size:16px}
+:focus-visible{outline:3px solid #9473bd;outline-offset:3px}
+.wide{grid-column:1/-1}summary{cursor:pointer;font-weight:600}
+.note{padding:12px 16px;border-radius:10px;background:#f2eff8;color:#533c73}
+code{display:block;font-size:17px;overflow-wrap:anywhere;user-select:all}
+#alert{color:#922e28;font-weight:600}dt{font-weight:600}dd{margin:0 0 10px;overflow-wrap:anywhere}
+.check{display:flex;align-items:center}.check input{width:19px;min-height:22px}
+strong{color:#513776}details[open] summary{margin-bottom:18px}
+@media(max-width:600px){.grid{grid-template-columns:1fr;gap:13px}nav button{padding:9px}header b{font-size:14px}header img{width:40px;height:40px}}
+</style>
+<main>
+<header><img src="/school-logo.png" alt=""><div><b>Asuncion National High School</b><small>Registrar’s Office · <a href="/">Back to portal</a></small></div></header>
+<h1>School document requests</h1>
+<nav><button id="new">New request</button><button id="track">Track request</button><!-- staff navigation --></nav>
+<div role="alert" id="alert"></div>
+<div id="content"></div>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+const content=byId("content");
+let ticket;
+let view=0;
+const escapeText=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function tab(name){
+  view++;
+  for(const button of document.querySelectorAll("nav button")) button.setAttribute("aria-pressed",String(button.id===name));
+  byId("alert").textContent="";
+  content.innerHTML="";
+}
+function field(key,label,type="text",value="",limit=100){
+  return '<label>'+label+'<input required name="'+key+'" type="'+type+'" maxlength="'+limit+'" value="'+escapeText(value)+'"></label>';
+}
+async function send(payload,done){
+  const current=view;
+  byId("alert").textContent="";
+  const buttons=document.querySelectorAll("button[type=submit],nav button");
+  buttons.forEach(button=>button.disabled=true);
+  try{
+    const headers={"Content-Type":"application/json"};
+    const res=await fetch("/api/registrar",{method:"POST",headers,body:JSON.stringify(payload)});
+    const data=await res.json();
+    if(current!==view)return;
+    if(res.status===403)throw Error("Access denied. Sign in as registrar or super administrator.");
+    if(!res.ok)throw Error(data.error||"Please try again.");
+    done(data);
+  }catch(error){
+    if(current===view){
+      byId("alert").textContent=error.message;
+      byId("alert").scrollIntoView({block:"nearest"});
+    }
+  }finally{buttons.forEach(button=>button.disabled=false)}
+}
+const services = {
+  "Enrollment": [
+    "Certificate of Enrollment",
+    "The registrar will verify enrollment for the school year you enter."
+  ],
+  "SF9": [
+    "SF9 / Form 138 · Report card",
+    "Enter the grade and school year for the report card you need. For a school transfer, bring the receiving school’s requisition if required."
+  ],
+  "Moral": [
+    "Certificate of Good Moral Character",
+    "Indicate the purpose and receiving institution, if applicable. The registrar will coordinate with the issuing office."
+  ],
+  "Completion": [
+    "Certificate of Completion",
+    "Enter the grade and school year you completed. The registrar will verify your completion record."
+  ],
+  "Graduation": [
+    "Certificate of Graduation",
+    "Enter the grade and school year you graduated. The registrar will verify your graduation record."
+  ],
+  "Employment": [
+    "Academic records for local employment",
+    "Indicate which records the employer requires. The registrar will confirm which copies can be released.",
+    "Records required by the employer"
+  ],
+  "Certified": [
+    "Certified true copy of a school record",
+    "Specify the diploma, certificate or record to certify. The registrar will confirm availability and whether to bring the original.",
+    "Document to certify"
+  ],
+  "Diploma": [
+    "Reconstructed diploma",
+    "For a lost or damaged diploma, enter your graduation school year. The registrar will confirm the supporting documents needed.",
+    "Reason for reconstruction"
+  ],
+  "CAV": [
+    "School records for CAV",
+    "Request supporting school records for Certification, Authentication and Verification. The registrar will explain further processing with DepEd.",
+    "Records needed for CAV"
+  ],
+  "SF10": [
+    "SF10 / Form 137 · School transfer",
+    "Receiving school staff only. The registrar verifies the LIS request and transmits the record directly to the school."
+  ]
+};
+function newRequest(){
+  tab("new");
+  content.innerHTML='<article><h2>Request a school document</h2><form id="guest"><label>Document<select name="document" id="kind">' + Object.entries(services).map(([id,[label]])=>'<option value="'+id+'">'+escapeText(label)+'</option>').join('') + '</select></label><div id="specific"></div><div class="grid">'+
+    field("requester","Your full name")+field("learner","Learner’s full name in school records")+
+    field("grade","Grade for this record","text","",30)+field("year","School year starting in (e.g. 2025)","text","",4)+
+    '</div><p>The registrar uses your details to verify and process this request. Enter only the information needed. Keep your tracking code private. Bring valid identification and any required authorization when claiming a document.</p><button type="submit">Submit request</button></form></article>';
+  function options(){
+    const kind=byId("kind").value;
+    const transfer=kind==="SF10";
+    const [,guidance,detail]=services[kind];
+    byId("specific").innerHTML='<p class="note">'+escapeText(guidance)+'</p><div class="grid">'+
+      (transfer?field("school","Receiving school","text","",160)+field("role","Your position")+field("contact","Official school email","email","",160):
+      field("role","Relationship to learner")+field("contact","Email or mobile number","text","",160)+field("purpose","Purpose of request","text","",160)+(detail?field("detail",detail,"text","",160):""))+'</div>';
+  }
+  options();
+  byId("kind").onchange=options;
+  byId("guest").onsubmit=e=>{
+    e.preventDefault();
+    send({action:"submit",...Object.fromEntries(new FormData(e.target))},data=>{
+      ticket=data;
+      content.innerHTML='<article><h2>Request received · Pending</h2><p>Save both details privately. You’ll need them to check progress.</p>Reference<code>'+escapeText(data.ref)+'</code><br>Private tracking code<code>'+escapeText(data.code)+'</code><br><button id="check">Check status</button></article>';
+      byId("check").onclick=tracking;
+    });
+  };
+}
+function tracking(){
+  tab("track");
+  content.innerHTML='<article><h2>Track your request</h2><form><div class="grid">'+field("ref","Reference","text",ticket?.ref)+field("code","Private tracking code","password",ticket?.code)+'</div><button type="submit">Check status</button></form><div id="result" aria-live="polite"></div></article>';
+  content.querySelector("form").onsubmit=e=>{
+    e.preventDefault();
+    byId("result").innerHTML="";
+    send({action:"track",...Object.fromEntries(new FormData(e.target))},data=>{
+      let text=data.status;
+      if(data.pickup) text+=" · "+data.pickup.time.replace("T"," ")+" (Philippine time) · "+data.pickup.office+". Bring "+data.pickup.bring;
+      if(data.message) text+=" · "+data.message;
+      byId("result").innerHTML='<p class="note">'+escapeText(text)+'</p>';
+    });
+  };
+}
+function queue(page=0){
+  tab("queue");
+  send({action:"list",page},({rows,total})=>{
+    content.innerHTML='<div class="line"><b>'+total+' requests</b><button id="refresh">Refresh</button></div>';
+    byId("refresh").onclick=()=>queue(page);
+    function addPage(label,number){
+      const button=document.createElement("button");
+      button.textContent=label;
+      button.onclick=()=>queue(number);
+      content.querySelector(".line").append(button);
+    }
+    if(page>0)addPage("Previous",page-1);
+    if((page+1)*50<total)addPage("Next",page+1);
+    if(!rows.length)content.insertAdjacentHTML("beforeend","<p>No requests yet.</p>");
+    for(const row of rows){
+      const transfer=row.document==="SF10";
+      const item=document.createElement("details");
+      const title=[row.ref,services[row.document]?.[0] || row.document,row.learner,row.status].map(escapeText).join(" · ");
+      const details={"Submitted":new Date(row.created).toLocaleString("en-PH",{timeZone:"Asia/Manila"}),"Requester":row.requester+" · "+row.role,"Contact":row.contact,"Grade / school year":row.grade+" · "+row.year+"–"+(+row.year+1),"Purpose":row.purpose,"Request details":row.detail,"Receiving school":row.school};
+      item.innerHTML="<summary>"+title+"</summary><dl>"+Object.entries(details).filter(([,v])=>v).map(([k,v])=>"<dt>"+k+"</dt><dd>"+escapeText(v)+"</dd>").join("")+"</dl>";
+      for(const entry of row.history){
+        const line=document.createElement("p");
+        line.textContent=[new Date(entry.at).toLocaleString("en-PH",{timeZone:"Asia/Manila"}),entry.status,entry.recipient,entry.reason,entry.pickup?.time,entry.pickup?.office,entry.actor].filter(Boolean).join(" · ");
+        item.append(line);
+      }
+      content.append(item);
+      if(["Completed","Rejected"].includes(row.status))continue;
+      const form=document.createElement("form");
+      const statuses=["Pending",transfer?"In transfer":"Scheduled","Completed","Rejected"];
+      form.innerHTML='<label>Status<select name="status">'+statuses.map(status=>"<option>"+status+"</option>").join("")+'</select></label><div class="grid"></div><button type="submit">Save update</button>';
+      item.append(form);
+      const select=form.querySelector("select");
+      select.value=row.status;
+      function fields(){
+        let html="";
+        if(select.value==="Scheduled")html=field("time","Pickup date and time (Philippines)","datetime-local",row.pickup?.time)+field("office","Pickup location","text",row.pickup?.office||"Registrar’s Office")+field("bring","What to bring","text",row.pickup?.bring,250);
+        if(select.value==="Rejected")html=field("reason","Reason visible to guest · omit personal data","text","",250);
+        if(["Completed","In transfer"].includes(select.value))html=field("recipient",transfer?"Verified receiving school":"Released to","text",row.school,160)+'<label class="check"><input type="checkbox" required name="verified">'+(select.value==="In transfer"?"I verified the school and LIS request.":transfer?"I verified the school and transmitted the record.":"I checked identity and released the document.")+'</label>';
+        form.querySelector(".grid").innerHTML=html;
+      }
+      select.onchange=fields;
+      fields();
+      form.onsubmit=e=>{
+        e.preventDefault();
+        const data=new FormData(form);
+        send({...Object.fromEntries(data),action:"update",ref:row.ref,revision:row.revision,verified:data.has("verified")},()=>queue(page));
+      };
+    }
+  });
+}
+byId("new").onclick=newRequest;
+byId("track").onclick=tracking;
+if(byId("queue"))byId("queue").onclick=()=>queue();
+if(byId("queue"))queue();else newRequest();
+</script>
+</html>

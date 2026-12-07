@@ -1,6 +1,7 @@
 "use client";
 
 import LearningLaunchpad from "@/components/learning/learning-launchpad";
+import { canManageRequests } from "@/lib/registrar-access";
 import RecentAnnouncements from "@/components/portal/recent-announcements";
 import overviewStyles from "@/components/portal/overview.module.css";
 import TopVisitorsCard from "@/components/portal/top-visitors-card";
@@ -545,6 +546,9 @@ function DashboardHome({
         )}
       </div>
 
+      {canManageRequests(profile) && (
+          <a href="/requests?view=queue" style={{display:"block",padding:"16px 20px",borderRadius:14,background:"#4b306d",color:"white",fontWeight:600}}>Manage document requests →</a>
+        )}
       {features.some(item => item.id === "announcements") && <RecentAnnouncements key={profile.id} />}
       <div className={overviewStyles.learning}><LearningLaunchpad role={profile.role} /></div>
 

@@ -221,6 +221,9 @@ export default function LoginPage() {
           </form>
 
           <div className={styles.accountPrompt}>
+            <a className={styles.publicLink} href="/requests">Request or track a school document</a>
+          </div>
+          <div className={styles.accountPrompt}>
             <a className={styles.publicLink} href="https://drive.usercontent.google.com/download?id=1bJ2DZRoZ4s2iia1tfL62otUPC58rO9Bj&export=download&confirm=t">
               Download Android app · v2.5.0
             </a>
