@@ -42,22 +42,30 @@ export function wordZip(files: Record<string, string>): Uint8Array {
   end.writeUInt32LE(offset, 16);
   return new Uint8Array(Buffer.concat([...entries, central, end]));
 }
+function planTable(rows: string[][]) {
+  const borders = ["top","left","bottom","right","insideH","insideV"].map(side =>
+    '<w:' + side + ' w:val="single" w:sz="4" w:color="A5ADA9"/>').join("");
+  const body = rows.map(([label, value]) =>
+    '<w:tr><w:tc><w:tcPr><w:tcW w:w="2700" w:type="dxa"/><w:shd w:fill="EEF3F0"/></w:tcPr>' + paragraph(label) +
+    '</w:tc><w:tc><w:tcPr><w:tcW w:w="6900" w:type="dxa"/></w:tcPr>' + paragraph(value) + '</w:tc></w:tr>').join("");
+  return '<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/><w:tblBorders>' + borders +
+    '</w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="2700"/><w:gridCol w:w="6900"/></w:tblGrid>' + body + '</w:tbl>';
+}
+
 export function createIlawDocx(plan: IlawContent, teacher: string, status = "draft") {
   const header = lessonHeader(plan, teacher);
   const sections = lessonSections(header.fil);
   let body = paragraph(header.agency, "", true) + paragraph(header.division, "", true)
     + paragraph("ASUNCION NATIONAL HIGH SCHOOL", "Title", true)
-    + paragraph(header.name + " · ILAW", "Subtitle", true) + paragraph(plan.title, "Heading1");
-  for (const [label, value] of header.rows) body += paragraph(label + ": " + value);
+    + paragraph(header.name, "Subtitle", true) + paragraph(plan.title, "Heading1");
+  body += planTable(header.rows);
   body += paragraph(status === "ready" ? (header.fil ? "Sinuri ng guro" : "Teacher-reviewed") : (header.fil ? "Burador" : "Draft"));
   plan.sessions.forEach((session, index) => {
     if (index) body += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
     body += paragraph((header.fil ? "Sesyon " : "Session ") + (index + 1), "Heading1");
     for (const section of sections) {
       body += paragraph(section.title, "Heading2");
-      for (const field of section.fields) {
-        body += paragraph(field.label) + paragraph(lessonValue(plan, session, field) || "—");
-      }
+      body += planTable(section.fields.map(field => [field.label, lessonValue(plan, session, field) || "—"]));
     }
   });
   body += paragraph((header.fil ? "Inihanda ni: " : "Prepared by: ") + teacher)
