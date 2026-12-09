@@ -6,3 +6,18 @@
 @media print{.hero,.aside,.toolbar,.editor,.notice,.error,.success,.metrics,.noPrint{display:none!important}.page,.workspace,.main{display:block!important;width:100%!important;max-width:none!important;padding:0!important;margin:0!important}.paper,.hiddenPreview,.printOnly{display:block!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}.paperSession{break-before:page;border-top:0;margin-top:0;padding-top:0}.paper h2,.paper h3,.paperHeader{break-after:avoid}.paper dl{grid-template-columns:1fr 1fr}.sessionCard{break-inside:avoid;box-shadow:none}.card{border:0;border-radius:0;padding:0}.printOnly{margin-top:15px!important}.sessionCard p{color:#000}.page a{color:#000;text-decoration:none}}
 
 .archiveToggle{min-height:36px}.responseChecks label{min-height:44px}@media(max-width:560px){.archiveToggle{min-height:44px}}
+.planTable {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  margin-block: 0.75rem;
+}
+.planTable th, .planTable td {
+  padding: 0.5rem;
+  border: 1px solid #b9c5bf;
+  vertical-align: top;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.planTable th { width: 30%; background: #eef3f0; }

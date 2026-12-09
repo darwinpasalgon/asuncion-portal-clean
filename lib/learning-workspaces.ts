@@ -1,4 +1,10 @@
+import { filipinoSubject } from "./ilaw-format.ts";
 export type IlawSession = {
+  topic?: string;
+  opening?: string;
+  application?: string;
+  remarks?: string;
+  reflection?: string;
   intentions: string;
   learning_experiences: string;
   assessment: string;
@@ -14,18 +20,14 @@ export type IlawContent = {
   lesson_date: string;
   duration_minutes: number;
   language: string;
+  content_standard?: string;
+  performance_standard?: string;
   competencies: string;
   learner_context: string;
   references: string;
   materials: string;
   sessions: IlawSession[];
 };
-export const ILAW_SECTIONS = [
-  { key: "intentions", letter: "I", title: "Intentions", hint: "What should learners know or be able to do? Include clear success criteria." },
-  { key: "learning_experiences", letter: "L", title: "Learning Experiences", hint: "Write your lesson sequence, examples, questions, practice, and adaptations." },
-  { key: "assessment", letter: "A", title: "Assessment", hint: "How will you check understanding during the lesson? Include prompts or assessment criteria." },
-  { key: "ways_forward", letter: "W", title: "Ways Forward", hint: "Record your next steps, enrichment, or additional support. Add actual reflections after the lesson." },
-] as const;
 export const ARAL_AREAS = ["Reading", "Mathematics", "Science"] as const;
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -78,7 +80,9 @@ export function validateIlaw(value: unknown, ready = false): IlawContent {
     week_no: integer(v.week_no, "Week", 1, 53),
     lesson_date: day(v.lesson_date),
     duration_minutes: integer(v.duration_minutes, "Session duration", 10, 240),
-    language: text(v.language, "Language", 80, true),
+    language: filipinoSubject(String(v.subject)) ? "Filipino" : text(v.language, "Language", 80, true),
+    content_standard: text(v.content_standard, "Content standard", 12000),
+    performance_standard: text(v.performance_standard, "Performance standard", 12000),
     competencies: text(v.competencies, "Learning competencies", 12000, ready),
     learner_context: text(v.learner_context, "Learner context", 8000),
     references: text(v.references, "References", 8000),
@@ -86,6 +90,11 @@ export function validateIlaw(value: unknown, ready = false): IlawContent {
     sessions: v.sessions.map((value, index) => {
       const s = object(value);
       return {
+        topic: text(s.topic, "topic", 12000),
+        opening: text(s.opening, "opening", 12000),
+        application: text(s.application, "application", 12000),
+        remarks: text(s.remarks, "remarks", 12000),
+        reflection: text(s.reflection, "reflection", 12000),
         intentions: text(s.intentions, `Session ${index + 1}: Intentions`, 12000, ready),
         learning_experiences: text(s.learning_experiences, `Session ${index + 1}: Learning Experiences`, 20000, ready),
         assessment: text(s.assessment, `Session ${index + 1}: Assessment`, 12000, ready),
