@@ -112,7 +112,11 @@ test("Word export is a real OOXML ZIP with safe Unicode text and all four ILAW s
   assert.ok(!entries["word/document.xml"].includes("<script>"));
   for (const heading of ["I · Intentions", "L · Learning Experiences", "A · Assessment", "W · Ways Forward", "<w:tbl>"]) assert.ok(entries["word/document.xml"].includes(heading));
   assert.ok(entries["word/styles.xml"].includes("Heading2"));
-  assert.equal(Object.keys(entries).length, 5);
+  for (const [id,name] of [[1,"deped"],[2,"anhs"]]) {
+    assert.ok(entries["word/document.xml"].includes('r:embed="rLogo' + id + '"'));
+    assert.ok(entries["word/_rels/document.xml.rels"].includes('Target="media/' + name + '.png"'));
+    assert.ok(entries["word/media/" + name + ".png"].includes("PNG"));
+  }
 });
 test("learning navigation exposes ILAW only to teaching personnel and ARAL only to participants", async () => {
   const [,,m] = await modules;
