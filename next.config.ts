@@ -21,6 +21,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
+    "/api/ilaw/export": ["./public/ilaw/*.png"],
     "/api/portal/welcome": ["./.teacher-voice/piper/**/*", "./.teacher-voice/teacher.onnx*"],
   },
   async headers() {

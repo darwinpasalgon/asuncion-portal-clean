@@ -136,8 +136,12 @@ export default function IlawPage() {
           <div className={styles.divider}/><label className={styles.check}><input type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)}/><span>{t("I have reviewed the competencies, lesson content, activities, and assessment for my learners. Reflections will be completed using actual classroom observations.","Nasuri ko ang mga kasanayan, nilalaman, gawain, at pagtataya. Ibabatay ko ang pagninilay sa aktuwal na nangyari sa klase.")}</span></label><div className={styles.formActions}>{saved && <button className={styles.quiet} onClick={() => void save("archived")} disabled={!!working}><Archive size={15}/>{t("Archive","I-archive")}</button>}<button className={styles.secondary} onClick={() => void save("draft")} disabled={!!working}><Save size={15}/>{working === "save" ? t("Saving…","Sine-save…") : t("Save draft","I-save ang burador")}</button><button className={styles.button} onClick={() => void save("ready")} disabled={!!working || !reviewed}><CheckCircle2 size={16}/>{t("Save reviewed plan","I-save ang sinuring banghay")}</button></div>
         </section>
         <article className={`${styles.paper} ${preview ? "" : styles.hiddenPreview}`} id="ilaw-preview">
-          <div className={styles.paperHeader}><img src="/school-logo.png" alt=""/><small>{header.agency}<br/>{header.division}</small>
+          <div className={styles.paperHeader}>
+            <img src="/ilaw/deped.png" alt="DepEd"/>
+            <div><small>{header.agency}<br/>{header.division}</small>
             <strong>ASUNCION NATIONAL HIGH SCHOOL</strong><small>{header.name}</small></div>
+            <img src="/ilaw/anhs.png" alt="Asuncion National High School"/>
+          </div>
           <h2>{content.title}</h2><span className={styles.badge}>{saved?.status === "ready" && !dirty ? t("Teacher-reviewed","Sinuri ng guro") : t("Draft","Burador")}</span>
           <table className={styles.planTable}><tbody>{header.rows.map(([label,value]) => <tr key={label}><th scope="row">{label}</th><td>{value}</td></tr>)}</tbody></table>
           {content.sessions.map((session,i) => <section key={i} className={styles.paperSession}>
