@@ -1,3 +1,4 @@
+import { lessonHeader, lessonSections, lessonValue } from "./ilaw-format.ts";
 import type { IlawContent } from "./learning-workspaces";
 
 function xml(value: string) {
@@ -42,26 +43,25 @@ export function wordZip(files: Record<string, string>): Uint8Array {
   return new Uint8Array(Buffer.concat([...entries, central, end]));
 }
 export function createIlawDocx(plan: IlawContent, teacher: string, status = "draft") {
-  let body = paragraph("Republic of the Philippines · Department of Education", "", true)
-    + paragraph("Region XI · Schools Division of Davao del Norte", "", true)
+  const header = lessonHeader(plan, teacher);
+  const sections = lessonSections(header.fil);
+  let body = paragraph(header.agency, "", true) + paragraph(header.division, "", true)
     + paragraph("ASUNCION NATIONAL HIGH SCHOOL", "Title", true)
-    + paragraph("ILAW LESSON PLAN", "Subtitle", true)
-    + paragraph(plan.title, "Heading1")
-    + paragraph(`Teacher: ${teacher}`)
-    + paragraph(`Learning area: ${plan.subject} · Grade ${plan.grade_level}${plan.section ? ` · ${plan.section}` : ""}`)
-    + paragraph(`Term ${plan.term_no} · Week ${plan.week_no}${plan.lesson_date ? ` · ${plan.lesson_date}` : ""}`)
-    + paragraph(`${plan.sessions.length} session(s) · ${plan.duration_minutes} minutes per session · ${plan.language}`)
-    + paragraph(status === "ready" ? "Teacher-reviewed plan" : "DRAFT · For teacher completion and review")
-    + paragraph("Learning competencies", "Heading2") + paragraph(plan.competencies || "For teacher completion")
-    + paragraph("Learner context and adaptations", "Heading2") + paragraph(plan.learner_context || "For teacher completion")
-    + paragraph("Materials", "Heading2") + paragraph(plan.materials || "For teacher completion")
-    + paragraph("References / BOW", "Heading2") + paragraph(plan.references || "For teacher completion");
-  const sections = [["intentions", "I · Intentions"], ["learning_experiences", "L · Learning Experiences"], ["assessment", "A · Assessment"], ["ways_forward", "W · Ways Forward"]] as const;
+    + paragraph(header.name + " · ILAW", "Subtitle", true) + paragraph(plan.title, "Heading1");
+  for (const [label, value] of header.rows) body += paragraph(label + ": " + value);
+  body += paragraph(status === "ready" ? (header.fil ? "Sinuri ng guro" : "Teacher-reviewed") : (header.fil ? "Burador" : "Draft"));
   plan.sessions.forEach((session, index) => {
-    body += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' + paragraph(`Session ${index + 1} · ${plan.title}`, "Heading1");
-    for (const [key, title] of sections) body += paragraph(title, "Heading2") + paragraph(session[key] || (key === "ways_forward" ? "To be completed by the teacher after the lesson, as appropriate." : "For teacher completion"));
+    if (index) body += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+    body += paragraph((header.fil ? "Sesyon " : "Session ") + (index + 1), "Heading1");
+    for (const section of sections) {
+      body += paragraph(section.title, "Heading2");
+      for (const field of section.fields) {
+        body += paragraph(field.label) + paragraph(lessonValue(plan, session, field) || "—");
+      }
+    }
   });
-  body += paragraph("Prepared by: " + teacher) + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr>';
+  body += paragraph((header.fil ? "Inihanda ni: " : "Prepared by: ") + teacher)
+    + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr>';
   return wordZip({
     "[Content_Types].xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>',
     "_rels/.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',

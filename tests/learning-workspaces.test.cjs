@@ -94,7 +94,7 @@ test("progress CSV preserves text and neutralizes spreadsheet formulas", async (
   for (const value of ["=1+1", " +formula", "@SUM(A1)", "\t=cmd", "\n-HYPERLINK"]) assert.ok(m.csvCell(value).startsWith("\"'"));
   assert.equal(m.csvCell(null), '""');
 });
-test("Word export is a real OOXML ZIP with safe Unicode text and all ILAW sections", async () => {
+test("Word export is a real OOXML ZIP with safe Unicode text and all six daily lesson plan sections", async () => {
   const [,m] = await modules;
   const c = content(); c.title = 'ILAW <script> & "aralin"'; c.sessions[0].ways_forward = "Pag-uswag: café → pagkatuto";
   const bytes = Buffer.from(m.createIlawDocx(c, "Teacher <test>", "draft"));
@@ -110,7 +110,7 @@ test("Word export is a real OOXML ZIP with safe Unicode text and all ILAW sectio
   assert.ok(entries["word/document.xml"].includes("ILAW &lt;script&gt; &amp; &quot;aralin&quot;"));
   assert.ok(entries["word/document.xml"].includes("café → pagkatuto"));
   assert.ok(!entries["word/document.xml"].includes("<script>"));
-  for (const heading of ["Intentions", "Learning Experiences", "Assessment", "Ways Forward"]) assert.ok(entries["word/document.xml"].includes(heading));
+  for (const heading of ["I. Objectives", "II. Content", "III. Learning Resources", "IV. Procedures", "V. Remarks", "VI. Reflection"]) assert.ok(entries["word/document.xml"].includes(heading));
   assert.ok(entries["word/styles.xml"].includes("Heading2"));
   assert.equal(Object.keys(entries).length, 5);
 });
@@ -184,3 +184,19 @@ test("learner responses bind the learner identity and never persist forged score
   assert.ok(!("attendance" in write.body));
 });
 
+
+test("Filipino subjects use the same six sections in the saved content and Word export", async () => {
+  const [validation, word] = await modules;
+  for (const subject of ["Filipino 7", "Aral Pan", "Araling Panlipunan 8", "AP 10", "Values Ed", "Values Education", "EsP"]) {
+    const old = content();
+    old.subject = subject;
+    old.language = "English";
+    old.sessions.push({...old.sessions[0], remarks:"Naantala ang talakayan.", reflection:"Kailangan pa ng pagsasanay."});
+    const plan = validation.validateIlaw(old);
+    assert.equal(plan.language, "Filipino");
+    assert.equal(plan.sessions[0].learning_experiences, old.sessions[0].learning_experiences);
+    const xml = Buffer.from(word.createIlawDocx(plan, "Guro")).toString("utf8");
+    for (const title of ["Mga Layunin","Nilalaman","Kagamitang Panturo","Pamamaraan","Mga Tala","Pagninilay","Sesyon 2","Naantala ang talakayan."]) assert.ok(xml.includes(title));
+    assert.ok(!xml.includes("Learning objectives"));
+  }
+});
